@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Проверка объявления {{ listing.public_id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="small muted"><a href="/admin/moderation/listings">← К очереди модерации</a></p>
+    <h1>Объявление <span class="mono">{{ listing.public_id }}</span></h1>
+    <p>
+      Статус: <span class="badge badge-{{ listing.status }}">{{ LISTING_STATUS_LABELS.get(listing.status, listing.status) }}</span>
+      · Организация: <span class="mono">{{ listing.organization.public_id }}</span> {{ listing.organization.name }}
+      · <span class="badge badge-{{ listing.organization.verification_status }}">{{ ORG_VERIFY_LABELS.get(listing.organization.verification_status, listing.organization.verification_status) }}</span>
+    </p>
+  </div>
+  {% if listing.status == "published" and listing.published_at %}
+    <a class="btn" href="/catalog/{{ listing.public_id }}">Открыть на сайте</a>
+  {% endif %}
+</div>
+
+{% if risk %}
+<div class="alert alert-error" role="alert" id="contact-risk">
+  <strong>Риск раскрытия контактов: в полях объявления найдены контакты — проверьте перед одобрением:</strong>
+  <ul>
+    {% for r in risk %}
+      <li>{{ r.label }}: {% for m in r.report.matches %}<span class="mono">{{ m.value }}</span>{% if not loop.last %}, {% endif %}{% endfor %}
+        <details class="small"><summary>маскированная версия поля</summary><div style="white-space:pre-wrap">{{ r.report.masked }}</div></details>
+      </li>
+    {% endfor %}
+  </ul>
+  <div class="small">При одобрении публикуется только публичная версия (публичное название, публичное описание и условия вознаграждения). Внутренние поля (название, описание, внутренние заметки) в каталог не попадают, но контакты в них должны быть исправлены до публикации.</div>
+</div>
+{% else %}
+<div class="alert alert-info" role="status" id="contact-risk">
+  <strong>Риск раскрытия контактов.</strong> Контакты не обнаружены. При одобрении публикуется только публичная версия объявления.
+</div>
+{% endif %}
+
+<div class="two-col">
+  <section class="card">
+    <h2>Оригинал заказчика (внутренние данные)</h2>
+    <dl class="kv">
+      <dt>Название</dt><dd>{{ listing.title }}</dd>
+      <dt>Описание</dt><dd>{{ listing.description or "—" }}</dd>
+      <dt>Условия вознаграждения</dt><dd>{{ listing.reward_terms or "—" }}</dd>
+      <dt>Внутренние заметки</dt><dd>{{ listing.internal_notes or "—" }}</dd>
+      <dt>Комментарий модератора</dt><dd>{{ listing.moderation_comment or "—" }}</dd>
+      {% if listing.closure_requested_at %}<dt>Запрошено закрытие</dt><dd>{{ listing.closure_requested_at|fmt_both }}</dd>{% endif %}
+    </dl>
+  </section>
+  <section class="card">
+    <h2>Публичная версия</h2>
+    <dl class="kv">
+      <dt>Публичное название</dt><dd>{{ listing.public_title or "— (не заполнено)" }}</dd>
+      <dt>Публичное описание</dt><dd>{{ listing.public_description or "— (не заполнено)" }}</dd>
+      <dt>Вознаграждение (публично)</dt><dd>{{ listing.reward_terms or "—" }}</dd>
+    </dl>
+    <h2>Техника</h2>
+    <dl class="kv">
+      <dt>Категория</dt><dd>{{ listing.equipment.category }}</dd>
+      <dt>Марка / модель</dt><dd>{{ listing.equipment.brand }} {{ listing.equipment.model }}</dd>
+      <dt>Год / цвет</dt><dd>{{ listing.equipment.year or "—" }} / {{ listing.equipment.color or "—" }}</dd>
+      <dt>VIN</dt><dd class="mono">{{ listing.equipment.vin or "—" }}</dd>
+      <dt>Заводской №</dt><dd class="mono">{{ listing.equipment.factory_no or "—" }}</dd>
+      <dt>Госномер</dt><dd class="mono">{{ listing.equipment.plate or "—" }}</dd>
+      <dt>Регион</dt><dd>{% for r in REGIONS %}{% if r.slug == listing.equipment.region %}{{ r.name }}{% endif %}{% endfor %}{% if not listing.equipment.region %}—{% endif %}</dd>
+    </dl>
+  </section>
+</div>
+
+{% if listing.photos %}
+<section class="card">
+  <h2>Фотографии</h2>
+  <div class="photo-grid">
+    {% for p in listing.photos %}
+      <figure>
+        <img src="/media/listing/{{ p.id }}" alt="{{ p.original_filename }}" loading="lazy">
+        <figcaption class="small muted">{{ p.original_filename }}</figcaption>
+      </figure>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Решения модератора</h2>
+  <div class="actions-row">
+    {% if can.publish %}
+      <form method="post" action="/admin/moderation/listings/{{ listing.public_id }}/publish" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="btn btn-primary" type="submit">Опубликовать</button>
+      </form>
+    {% endif %}
+  </div>
+
+  {% if can["return"] or can.reject or can.pause or can.resume or can.close %}
+  <div class="moderation-actions">
+    {% if can["return"] %}
+    <form method="post" action="/admin/moderation/listings/{{ listing.public_id }}/return" class="card card-tight">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <h3>Вернуть на исправление</h3>
+      <div class="field">
+        <label for="return-reason">Причина (обязательно, увидит заказчик)</label>
+        <textarea id="return-reason" name="reason" rows="2" required></textarea>
+      </div>
+      <button class="btn" type="submit">Вернуть</button>
+    </form>
+    {% endif %}
+    {% if can.reject %}
+    <form method="post" action="/admin/moderation/listings/{{ listing.public_id }}/reject" class="card card-tight">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <h3>Отклонить</h3>
+      <div class="field">
+        <label for="reject-reason">Причина (обязательно, увидит заказчик)</label>
+        <textarea id="reject-reason" name="reason" rows="2" required></textarea>
+      </div>
+      <button class="btn btn-danger" type="submit">Отклонить</button>
+    </form>
+    {% endif %}
+    {% if can.pause %}
+    <form method="post" action="/admin/moderation/listings/{{ listing.public_id }}/pause" class="card card-tight">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <h3>Приостановить</h3>
+      <div class="field">
+        <label for="pause-reason">Причина (обязательно)</label>
+        <textarea id="pause-reason" name="reason" rows="2" required></textarea>
+      </div>
+      <button class="btn" type="submit">Приостановить</button>
+    </form>
+    {% endif %}
+    {% if can.resume %}
+    <form method="post" action="/admin/moderation/listings/{{ listing.public_id }}/resume" class="card card-tight">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <h3>Возобновить</h3>
+      <div class="field">
+        <label for="resume-reason">Причина (обязательно)</label>
+        <textarea id="resume-reason" name="reason" rows="2" required></textarea>
+      </div>
+      <button class="btn" type="submit">Возобновить</button>
+    </form>
+    {% endif %}
+    {% if can.close %}
+    <form method="post" action="/admin/moderation/listings/{{ listing.public_id }}/close" class="card card-tight">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <h3>Закрыть</h3>
+      <div class="field">
+        <label for="close-reason">Причина (обязательно)</label>
+        <textarea id="close-reason" name="reason" rows="2" required></textarea>
+      </div>
+      <button class="btn btn-danger" type="submit">Закрыть</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+
+{% if revisions %}
+<section class="card">
+  <h2>История ревизий</h2>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>#</th><th>Когда</th><th>Кто</th><th>Заметка</th><th>Снимок</th></tr></thead>
+      <tbody>
+        {% for r in revisions %}
+        <tr>
+          <td>{{ r.id }}</td>
+          <td class="nowrap">{{ r.created_at|fmt_both }}</td>
+          <td>{% if r.editor_id and editors.get(r.editor_id) %}<span class="mono">{{ editors[r.editor_id].public_id }}</span> {{ editors[r.editor_id].name }}{% else %}—{% endif %}</td>
+          <td>{{ r.note or "—" }}</td>
+          <td><details><summary>показать</summary><pre class="small">{{ r.snapshot|tojson(indent=2) }}</pre></details></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

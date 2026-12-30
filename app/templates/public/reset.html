@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Новый пароль{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Новый пароль</h1>
+  <p class="muted">Введите код из SMS и новый пароль. Если код не пришёл, проверьте номер и запросите снова.</p>
+  {% if demo_code %}
+  <div class="alert alert-warn" data-demo-sms-code>
+    <b>Демо-стенд:</b> SMS не отправляется по-настоящему — это заглушка. Код восстановления:
+    <span class="mono" style="font-size:1.4em;letter-spacing:.12em"><b>{{ demo_code.code }}</b></span>
+    <div class="small">Действует до {{ demo_code.expires_msk }} (ещё около {{ demo_code.minutes }} мин). Введите его в поле «Код из SMS».</div>
+  </div>
+  {% elif demo_mode %}
+  <div class="alert alert-info" data-demo-sms-code>
+    <b>Демо-стенд:</b> SMS не отправляется по-настоящему. Действующего кода сейчас нет (использован, истёк или ввод временно заблокирован) — запросите новый код через «Запросить код ещё раз» или дождитесь окончания блокировки.
+  </div>
+  {% endif %}
+  <form method="post" action="/reset" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="field">
+      <label for="phone">Телефон</label>
+      <input id="phone" name="phone" type="tel" required value="{{ phone }}" placeholder="+7 9XX XXX-XX-XX">
+    </div>
+    <div class="field">
+      <label for="code">Код из SMS</label>
+      <input id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code">
+    </div>
+    <div class="two-col-form">
+      <div class="field">
+        <label for="password">Новый пароль</label>
+        <input id="password" name="password" type="password" minlength="8" required autocomplete="new-password">
+      </div>
+      <div class="field">
+        <label for="password2">Повторите пароль</label>
+        <input id="password2" name="password2" type="password" minlength="8" required autocomplete="new-password">
+      </div>
+    </div>
+    <button class="btn btn-primary" type="submit">Сменить пароль</button>
+  </form>
+  <p class="small"><a href="/forgot">Запросить код ещё раз</a> · <a href="/login">Ко входу</a></p>
+</div>
+{% endblock %}

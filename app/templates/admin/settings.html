@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Настройки{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Настройки платформы</h1>
+    <p>Лимиты, правовое основание и шаблоны писем. Доступ — только суперадминистратор. Каждое изменение пишется в журнал аудита (settings.update).</p>
+  </div>
+  <a class="btn" href="/admin/audit">Журнал аудита</a>
+</div>
+
+<form class="card" method="post" action="/admin/settings">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <h2>Числовые лимиты</h2>
+  <div class="grid grid-2">
+    {% for key in int_keys %}
+    <div class="field">
+      <label for="set_{{ key }}">{{ key }}</label>
+      <input id="set_{{ key }}" name="{{ key }}" type="number" step="1"
+             min="{{ int_bounds.get(key, (0, 0))[0] }}" max="{{ int_bounds.get(key, (0, 0))[1] }}"
+             value="{{ values.get(key) }}">
+      <div class="hint">{{ hints.get(key, '') }} По умолчанию: {{ defaults.get(key) }}. Допустимо: {{ int_bounds.get(key, (0, 0))[0] }}–{{ int_bounds.get(key, (0, 0))[1] }}.</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <h2>Строковые настройки</h2>
+  <div class="grid grid-2">
+    {% for key in string_keys %}
+    <div class="field">
+      <label for="set_{{ key }}">{{ key }}</label>
+      <textarea id="set_{{ key }}" name="{{ key }}" rows="2" maxlength="1000">{{ values.get(key) }}</textarea>
+      <div class="hint">{{ hints.get(key, '') }} По умолчанию: {{ defaults.get(key) }}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <h2>Шаблоны писем</h2>
+  <p class="small muted">Редактируются только суперадминистратором. Ключи шаблонов соответствуют сервису уведомлений (<span class="mono">notification_templates</span>).</p>
+  <div class="grid grid-2">
+    {% for key in template_keys %}
+    <div class="field">
+      <label for="tpl_{{ key }}">{{ key }}</label>
+      <input id="tpl_{{ key }}" name="template_{{ key }}" type="text" maxlength="300"
+             value="{{ templates.get(key, defaults.get('notification_templates', {}).get(key, '')) }}">
+      <div class="hint">По умолчанию: {{ defaults.get('notification_templates', {}).get(key, '—') }}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <button class="btn btn-primary" type="submit">Сохранить настройки</button>
+</form>
+
+<div class="card">
+  <h2>Версии документов (согласия)</h2>
+  <p class="small muted">Публикация новой редакции делает старую неактуальной: пользователи со старым согласием при следующем запросе перенаправляются на <span class="mono">/consent</span>. Версии и служебные ключи через форму настроек не меняются.</p>
+  {% if current_consents %}
+  <div class="kv">
+    {% for kind in consent_kinds %}
+      {% set cur = current_consents.get(kind) %}
+      <div>
+        <span class="muted">{{ consent_labels.get(kind, kind) }}</span>
+        <span>
+          {% if cur %}текущая версия <b>{{ cur.version }}</b> · {{ cur.title }} · {{ cur.published_at|fmt_both }}
+          {% else %}нет текущей версии{% endif %}
+        </span>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+<form class="card" method="post" action="/admin/settings/docs">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <h2>Опубликовать новую редакцию документа</h2>
+  <div class="filters">
+    <div class="field">
+      <label for="doc_kind">Документ</label>
+      <select id="doc_kind" name="kind" required>
+        {% for kind in consent_kinds %}
+          <option value="{{ kind }}">{{ consent_labels.get(kind, kind) }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="doc_version">Версия</label>
+      <input id="doc_version" name="version" type="text" maxlength="40" required placeholder="2.0">
+    </div>
+    <div class="field" style="flex:2; min-width:220px">
+      <label for="doc_title">Заголовок</label>
+      <input id="doc_title" name="title" type="text" maxlength="240" required>
+    </div>
+  </div>
+  <div class="field">
+    <label for="doc_body">Текст документа</label>
+    <textarea id="doc_body" name="body" rows="6" required></textarea>
+  </div>
+  <button class="btn btn-primary" type="submit">Опубликовать новую редакцию</button>
+</form>
+
+<div class="card">
+  <h2>История редакций</h2>
+  {% if consent_history %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Документ</th><th>Версия</th><th>Заголовок</th><th>Текущая</th><th>Опубликована</th></tr></thead>
+      <tbody>
+        {% for c in consent_history %}
+        <tr>
+          <td>{{ consent_labels.get(c.kind, c.kind) }}</td>
+          <td class="mono">{{ c.version }}</td>
+          <td>{{ c.title }}</td>
+          <td>{% if c.is_current %}<span class="badge badge-approved">да</span>{% else %}<span class="muted">нет</span>{% endif %}</td>
+          <td class="nowrap">{{ c.published_at|fmt_both }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">Редакций документов пока нет.</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Журнал аудита{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Журнал аудита</h1>
+    <p>Append-only журнал действий: кто, что, когда (UTC и МСК), объект, причина и правовое основание. Изменение и удаление записей запрещены.</p>
+  </div>
+  <div>
+    {% if is_superadmin %}
+      <a class="btn" href="/admin/audit.csv{% if base_qs %}?{{ base_qs }}{% endif %}">Скачать CSV</a>
+    {% endif %}
+    <a class="btn btn-ghost" href="/admin/settings">Настройки</a>
+  </div>
+</div>
+
+<form class="card card-tight" method="get" action="/admin/audit" role="search" aria-label="Фильтры журнала аудита">
+  <div class="filters">
+    <div class="field">
+      <label for="actor">Актёр (AG/US-ID)</label>
+      <input id="actor" name="actor" type="text" value="{{ filters.actor }}" placeholder="US-000001" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="action">Действие</label>
+      <input id="action" name="action" type="text" value="{{ filters.action }}" placeholder="reward.approve" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="object_type">Тип объекта</label>
+      <input id="object_type" name="object_type" type="text" value="{{ filters.object_type }}" placeholder="reward" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="object_id">ID объекта</label>
+      <input id="object_id" name="object_id" type="text" value="{{ filters.object_id }}" placeholder="RW-000001 / FD-000001" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="date_from">С даты</label>
+      <input id="date_from" name="date_from" type="date" value="{{ filters.date_from }}">
+    </div>
+    <div class="field">
+      <label for="date_to">По дату</label>
+      <input id="date_to" name="date_to" type="date" value="{{ filters.date_to }}">
+    </div>
+    <div class="field" style="flex:0; min-width:auto">
+      <button class="btn btn-primary" type="submit">Применить</button>
+      <a class="btn btn-ghost" href="/admin/audit">Сбросить</a>
+    </div>
+  </div>
+  <div class="small muted mt-1">Найдено записей: {{ total }}. Страница {{ page }} из {{ total_pages }}.</div>
+</form>
+
+{% if rows %}
+<div class="card table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>#</th><th>Время (UTC / МСК)</th><th>Актёр</th><th>Действие</th>
+        <th>Объект</th><th>Причина / основание</th><th>Детали</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td class="mono">{{ r.id }}</td>
+        <td class="nowrap">{{ r.at|fmt_both }}</td>
+        <td>
+          <span class="mono">{{ r.actor }}</span>
+          <div class="small muted">{{ r.actor_role }}</div>
+        </td>
+        <td><span class="badge badge-{{ r.action }}">{{ r.action }}</span></td>
+        <td>
+          <span class="mono">{{ r.object_type }}</span>
+          <div class="mono small">{{ r.object_public_id }}</div>
+          {% if r.related_ids %}<div class="small muted">связано: {{ r.related_ids|join(', ') }}</div>{% endif %}
+        </td>
+        <td class="small">
+          {% if r.reason != '—' %}<div><b>Причина:</b> {{ r.reason }}</div>{% endif %}
+          {% if r.legal_basis != '—' %}<div><b>Основание:</b> {{ r.legal_basis }}</div>{% endif %}
+          {% if r.ip != '—' %}<div class="muted">IP: {{ r.ip }}</div>{% endif %}
+        </td>
+        <td>
+          {% if r.before %}
+          <details>
+            <summary>before</summary>
+            <pre class="small mono" style="white-space:pre-wrap">{{ r.before }}</pre>
+          </details>
+          {% endif %}
+          {% if r.after %}
+          <details>
+            <summary>after</summary>
+            <pre class="small mono" style="white-space:pre-wrap">{{ r.after }}</pre>
+          </details>
+          {% endif %}
+          {% if not r.before and not r.after %}<span class="muted">—</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if total_pages > 1 %}
+<div class="row mt-2" style="justify-content:center; gap:.5rem">
+  {% if page > 1 %}
+    <a class="btn btn-sm" href="/admin/audit?{% if base_qs %}{{ base_qs }}&amp;{% endif %}page={{ page - 1 }}">← Назад</a>
+  {% endif %}
+  <span class="badge">Страница {{ page }} из {{ total_pages }}</span>
+  {% if page < total_pages %}
+    <a class="btn btn-sm" href="/admin/audit?{% if base_qs %}{{ base_qs }}&amp;{% endif %}page={{ page + 1 }}">Вперёд →</a>
+  {% endif %}
+</div>
+{% endif %}
+{% else %}
+<div class="empty">Записей по заданным фильтрам не найдено.</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Поиск лизинговой техники{% endblock %}
+{% block content %}
+<section class="hero">
+  <span class="hero-star">БПЛ · База предметов лизинга · демо-стенд</span>
+  <h1>Помогите найти лизинговую технику — и получите вознаграждение</h1>
+  <p>Заказчики публикуют объявления о розыске техники, агенты сообщают о находках через закрытый канал, администраторы проверяют материалы и передают заказчику только подтверждённую информацию. Контакты сторон скрыты.</p>
+  <form class="home-search" method="get" action="/catalog" role="search" aria-label="Поиск по объявлениям">
+    <div class="field">
+      <label for="home-q">Поиск по VIN, госномеру, марке или модели</label>
+      <input id="home-q" name="q" type="search" placeholder="Например: VIN, А123ВС77, КамАЗ, экскаватор" autocomplete="off">
+    </div>
+    <button class="btn btn-primary btn-lg" type="submit">Найти</button>
+  </form>
+  <div class="hero-actions">
+    {% if user and user.role == 'agent' %}
+      <a class="btn btn-primary btn-lg" href="/agent/findings/new">Сообщить о находке</a>
+      <a class="btn btn-ghost btn-lg" href="/catalog">Смотреть объявления</a>
+    {% elif user and user.role == 'customer' %}
+      <a class="btn btn-primary btn-lg" href="/customer/listings/new">Разместить объявление</a>
+      <a class="btn btn-ghost btn-lg" href="/customer/listings">Мои объявления</a>
+    {% else %}
+      <a class="btn btn-primary btn-lg" href="/register?role=agent">Я нашёл технику</a>
+      <a class="btn btn-ghost btn-lg" href="/register?role=customer">Я заказчик розыска</a>
+    {% endif %}
+  </div>
+</section>
+
+<div class="grid grid-3" style="margin-bottom:1.2rem">
+  <div class="stat"><b>{{ stats.published }}</b><span>опубликованных объявлений</span></div>
+  <div class="stat"><b>{{ stats.regions }}</b><span>регионов поиска</span></div>
+  <div class="stat"><b>0</b><span>прямых контактов между сторонами</span></div>
+</div>
+
+<div class="split" style="margin-bottom:1.2rem">
+  <section class="card">
+    <h2>Категории техники</h2>
+    {% if categories %}
+      <div class="chip-list">
+        {% for c in categories %}
+          <a class="chip" href="/catalog?category={{ c|urlencode }}">{{ c }}</a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="small muted">Категории появятся после публикации объявлений.</p>
+    {% endif %}
+  </section>
+  <section class="card">
+    <h2>Регионы поиска</h2>
+    <div class="chip-list">
+      {% for r in REGIONS %}
+        <a class="chip" href="/catalog?region={{ r.slug }}">{{ r.name }}</a>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<div class="split">
+  <section>
+    <div class="row-between">
+      <h2>Свежие объявления</h2>
+      <a class="btn btn-sm" href="/catalog">Весь каталог →</a>
+    </div>
+    {% if latest %}
+      <div class="grid grid-2">
+        {% for item in latest %}
+          <a class="list-card" href="{{ item.url }}">
+            {% if item.photo_url %}<img class="card-photo" src="{{ item.photo_url }}" alt="" loading="lazy">{% endif %}
+            <div class="meta"><span>{{ item.region_name or 'Регион не указан' }}</span><span>{{ item.category }}</span></div>
+            <h3>{{ item.title }}</h3>
+            <div class="small muted">{{ item.brand }} {{ item.model }}{% if item.year %} · {{ item.year }}{% endif %}</div>
+            {% if item.vin or item.factory_no or item.plate %}
+              <div class="small mono card-ids">
+                {% if item.vin %}<span>VIN: {{ item.vin }}</span>{% endif %}
+                {% if item.factory_no %}<span>Заводской №: {{ item.factory_no }}</span>{% endif %}
+                {% if item.plate %}<span>Госномер: {{ item.plate }}</span>{% endif %}
+              </div>
+            {% endif %}
+            {% if item.reward_terms %}<p class="small" style="margin:.45rem 0 0"><b>Вознаграждение:</b> {{ item.reward_terms }}</p>{% endif %}
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">Пока нет опубликованных объявлений. Заказчики могут разместить первое объявление после проверки организации.</div>
+    {% endif %}
+  </section>
+  <aside>
+    <section class="card">
+      <h3>Как это работает</h3>
+      <ol class="small" style="padding-left:1.1rem; margin-bottom:0">
+        <li><b>Заказчик</b> публикует объявление с характеристиками техники и условиями вознаграждения.</li>
+        <li><b>Агент</b> находит совпадение и отправляет сообщение с фото и местом — без прямых контактов.</li>
+        <li><b>Администратор</b> проверяет материалы, при необходимости уточняет детали.</li>
+        <li><b>Заказчик</b> получает подтверждённые результаты и решает, подтвердить находку или оспорить.</li>
+        <li><b>Вознаграждение</b> согласуется и выплачивается после подтверждения; выплата фиксируется с документом.</li>
+      </ol>
+    </section>
+    <section class="card">
+      <h3>Безопасность и приватность</h3>
+      <p class="small">Телефоны, email и ссылки в сообщениях маскируются. Оригиналы файлов не передаются заказчику: только копии, проверенные администратором. Доступ к контактам и точным координатам — по временному гранту с записью в журнале аудита.</p>
+      <div><span class="pill">закрытые обращения</span><span class="pill">аудит действий</span><span class="pill">модерация</span><span class="pill">SMS-подтверждение</span></div>
+    </section>
+    <section class="card">
+      <h3>Нужна помощь?</h3>
+      <p class="small">Правила, порядок работы и ответы на частые вопросы — в разделе <a href="/help">«Помощь»</a>.</p>
+      <a class="btn btn-sm" href="/help">Открыть помощь</a>
+    </section>
+  </aside>
+</div>
+{% endblock %}

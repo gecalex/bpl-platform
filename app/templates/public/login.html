@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Вход{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Вход</h1>
+  <p class="muted">Вход по телефону и паролю. Если телефон ещё не подтверждён, мы отправим SMS-код.</p>
+  <form method="post" action="/login" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="field">
+      <label for="phone">Телефон</label>
+      <input id="phone" name="phone" type="tel" required placeholder="+7 9XX XXX-XX-XX" autocomplete="tel">
+    </div>
+    <div class="field">
+      <label for="password">Пароль</label>
+      <input id="password" name="password" type="password" required autocomplete="current-password">
+    </div>
+    <button class="btn btn-primary btn-lg" type="submit">Войти</button>
+  </form>
+  <p class="small">Нет аккаунта? <a href="/register">Зарегистрироваться</a> · <a href="/forgot">Забыли пароль?</a></p>
+</div>
+{% endblock %}

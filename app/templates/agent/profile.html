@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Профиль агента{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Профиль агента</h1>
+    <p><span class="badge badge-role">{{ profile.public_id }}</span> · телефон: {{ profile.phone|mask_phone }} · {{ profile.name }}</p>
+  </div>
+  <a class="btn" href="/agent/findings">К находкам</a>
+</div>
+
+<div class="split">
+  <div class="card">
+    <h2>Личные данные</h2>
+    <form method="post" action="/agent/profile">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field">
+        <label for="name">Имя</label>
+        <input id="name" name="name" type="text" maxlength="160" required value="{{ profile.name }}">
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" maxlength="255" value="{{ profile.email or '' }}">
+        <div class="hint">Используется для уведомлений и рассылки о новых объявлениях.</div>
+      </div>
+      <div class="field">
+        <label for="contact_info">Контактная информация</label>
+        <textarea id="contact_info" name="contact_info" rows="4" maxlength="2000" placeholder="Удобный способ связи, мессенджер и т. п.">{{ profile.contact_info or '' }}</textarea>
+      </div>
+      <div class="field">
+        <label for="home_region">Домашний регион</label>
+        <select id="home_region" name="home_region">
+          <option value="">— не выбран —</option>
+          {% for r in REGIONS %}
+            <option value="{{ r.slug }}" {% if profile.home_region == r.slug %}selected{% endif %}>{{ r.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-primary" type="submit">Сохранить профиль</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Доступ и безопасность</h2>
+    <dl class="kv">
+      <dt>ID агента</dt><dd class="mono">{{ profile.public_id }}</dd>
+      <dt>Телефон</dt><dd>{{ profile.phone|mask_phone }}</dd>
+      <dt>Роль</dt><dd>Агент</dd>
+      <dt>Домашний регион</dt><dd>{{ profile.home_region or 'не выбран' }}</dd>
+      <dt>Email</dt>
+      <dd>
+        {% if profile.email %}
+          {{ profile.email }}
+          {% if profile.email_verified_at %}
+            <span class="badge badge-verified">подтверждён</span>
+            <span class="small muted">{{ profile.email_verified_at|fmt_both }}</span>
+          {% else %}
+            <span class="badge badge-warning">не подтверждён</span>
+          {% endif %}
+        {% else %}
+          не указан
+        {% endif %}
+        {% if demo_mode and demo_email_confirm_url %}
+          <div class="alert alert-warn mt-1" data-demo-email-link>
+            <b>Демо-стенд:</b> письмо не отправляется по-настоящему — это заглушка.
+            <div class="row mt-1">
+              <a class="btn" href="{{ demo_email_confirm_url }}">Подтвердить email (демо-ссылка)</a>
+            </div>
+          </div>
+        {% endif %}
+      </dd>
+      <dt>Выбранные регионы</dt>
+      <dd>
+        {% if selected_regions %}
+          {{ selected_regions|join(', ') }}
+        {% else %}
+          не выбраны
+        {% endif %}
+      </dd>
+      <dt>Подписка</dt>
+      <dd>
+        {% if subscription %}
+          {{ 'подтверждена' if subscription.is_confirmed else 'ожидает подтверждения' }}
+          · {{ subscription.frequency|replace('daily', 'ежедневно')|replace('weekly', 'еженедельно') }}
+          <span class="small muted">({{ subscription.email }})</span>
+        {% else %}
+          не оформлена
+        {% endif %}
+      </dd>
+    </dl>
+    {% if profile.email and not profile.email_verified_at %}
+      <form method="post" action="/agent/profile/email/confirm" class="mt-1">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="btn btn-primary" type="submit">Подтвердить email</button>
+        <span class="small muted">Мы отправим письмо со ссылкой подтверждения на {{ profile.email }}.</span>
+      </form>
+    {% endif %}
+    <p class="small muted mt-1">Контактные данные заказчика вам не раскрываются: общение и передача находок идут через администрацию.</p>
+    <a class="btn" href="/agent/subscriptions">Настроить уведомления и подписку</a>
+  </div>
+</div>
+
+<div class="card">
+  <h2>История</h2>
+  <p class="small muted">Последние действия по вашему профилю и находкам (кто, что и когда; время UTC/МСК).</p>
+  {% if history %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Когда</th><th>Событие</th><th>Код</th></tr></thead>
+        <tbody>
+          {% for h in history %}
+            <tr>
+              <td class="nowrap">{{ h.at|fmt_both }}</td>
+              <td>{{ h.label }}</td>
+              <td class="mono small">{{ h.action }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty">Записей пока нет.</div>
+  {% endif %}
+</div>
+{% endblock %}

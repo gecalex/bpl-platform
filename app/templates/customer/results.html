@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Результаты — {{ listing.public_id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Результаты по объявлению {{ listing.public_id }}</h1>
+    <p>{{ listing.title }} · <span class="badge badge-{{ listing.status }}">{{ status_labels.get(listing.status, listing.status) }}</span></p>
+  </div>
+  <a class="btn" href="/customer/listings/{{ listing.public_id }}">К объявлению</a>
+</div>
+<p class="small muted">Здесь показаны только материалы, переданные заказчику через администрацию. Личность и контакты агента не раскрываются.</p>
+
+{% if not results %}
+  <div class="empty">Пока нет переданных заказчику результатов.</div>
+{% endif %}
+
+{% for item in results %}
+  <section class="card">
+    <div class="row-between">
+      <h2>Находка <span class="mono">{{ item.public_id }}</span> <span class="badge badge-{{ item.status }}">{{ FINDING_STATUS_LABELS.get(item.status, item.status) }}</span></h2>
+      <span class="small muted">Передано заказчику: {{ item.transferred_at or '—' }}</span>
+    </div>
+    {% if item.description %}
+      <p class="msg-body">{{ item.description }}</p>
+    {% else %}
+      <p class="small muted">Описание администрацией пока не передано.</p>
+    {% endif %}
+    {% if item.location_text %}<p class="small muted">Место: {{ item.location_text }}</p>{% endif %}
+    <dl class="kv">
+      <dt>Статус</dt><dd>{{ FINDING_STATUS_LABELS.get(item.status, item.status) }}</dd>
+      <dt>Время находки</dt><dd>{{ item.server_time_both }}</dd>
+      {% if item.discovered_at and item.discovered_at != '—' %}<dt>Дата обнаружения</dt><dd>{{ item.discovered_at }}</dd>{% endif %}
+      {% if item.confirmed_at %}<dt>Подтверждено</dt><dd>{{ item.confirmed_at }}</dd>{% endif %}
+      {% if item.disputed_at %}<dt>Оспорено</dt><dd>{{ item.disputed_at }}</dd>{% endif %}
+      {% if can_view_rewards and item.reward %}
+        <dt>Вознаграждение</dt>
+        <dd>
+          {{ item.reward.status_label }}{% if item.reward.amount_rub is not none %} · {{ item.reward.amount_rub }} ₽{% endif %}
+          {% if item.reward_url %}· <a href="{{ item.reward_url }}">Заявка <span class="mono">{{ item.reward_public_id }}</span></a>{% endif %}
+        </dd>
+      {% elif item.reward_url %}
+        <dt>Вознаграждение</dt>
+        <dd><a href="{{ item.reward_url }}">Заявка <span class="mono">{{ item.reward_public_id }}</span></a></dd>
+      {% endif %}
+    </dl>
+    {% if item.files %}
+      <h3>Вложения</h3>
+      <div class="attachments">
+        {% for f in item.files %}
+          <a class="attachment" href="{{ f.url }}">{{ f.original_filename }}</a>
+        {% endfor %}
+      </div>
+    {% endif %}
+    <p class="small mt-1">
+      {% if item.ticket_id %}<a href="/customer/tickets/{{ item.ticket_id }}">Переписка с администрацией</a>{% endif %}
+    </p>
+    {% if item.status == 'transferred' %}
+      {% if can_manage %}
+        <div class="row mt-2">
+          <form method="post" action="/customer/listings/{{ listing.public_id }}/results/{{ item.public_id }}/confirm" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn btn-primary" type="submit">Подтвердить результат</button>
+          </form>
+        </div>
+        <details class="card card-tight mt-2">
+          <summary>Оспорить результат</summary>
+          <form method="post" action="/customer/listings/{{ listing.public_id }}/results/{{ item.public_id }}/dispute">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="field">
+              <label for="reason-{{ item.public_id }}">Причина спора (обязательно)</label>
+              <textarea id="reason-{{ item.public_id }}" name="reason" rows="2" required></textarea>
+            </div>
+            <button class="btn btn-danger" type="submit">Оспорить</button>
+          </form>
+        </details>
+      {% else %}
+        <p class="small muted mt-1">Подтверждение и оспаривание результата доступны владельцу и менеджеру организации.</p>
+      {% endif %}
+    {% endif %}
+  </section>
+{% endfor %}
+{% endblock %}

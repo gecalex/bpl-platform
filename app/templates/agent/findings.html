@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Мои находки{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Мои находки</h1>
+    <p>Находки, которые вы сообщили. Серверное время фиксируется автоматически, статус меняет администрация и заказчик.</p>
+  </div>
+  <a class="btn btn-primary" href="/agent/findings/new">Сообщить о находке</a>
+</div>
+
+{% if items %}
+  <div class="card card-tight">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Находка</th>
+            <th>Объявление</th>
+            <th>Статус</th>
+            <th>Серверное время</th>
+            <th>Обнаружено</th>
+            <th>Файлов</th>
+            <th>Обращение</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            {% set f = item.finding %}
+            <tr>
+              <td><a class="mono" href="/agent/findings/{{ f.public_id }}"><b>{{ f.public_id }}</b></a></td>
+              <td>
+                {% if item.listing %}
+                  <span class="mono">{{ item.listing.public_id }}</span><br>
+                  {{ item.listing.public_title or item.listing.title }}
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td><span class="badge badge-{{ f.status }}">{{ FINDING_STATUS_LABELS.get(f.status, f.status) }}</span></td>
+              <td class="nowrap">{{ f.server_time|fmt_both }}</td>
+              <td class="nowrap">{{ f.discovered_at|fmt_date if f.discovered_at else '—' }}</td>
+              <td>{{ item.files_count }}</td>
+              <td>
+                {% if item.ticket %}
+                  <a class="btn btn-sm" href="/agent/tickets/{{ item.ticket.id }}">Открыть</a>
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="empty">
+    Вы ещё не сообщали о находках. Выберите опубликованное объявление в каталоге и сообщите, где обнаружена техника.
+    <div class="mt-1"><a class="btn btn-primary" href="/agent/findings/new">Сообщить о находке</a></div>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Сотрудники организации{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Сотрудники организации</h1>
+    <p>{{ org.name }} · <span class="badge badge-role">{{ org.public_id }}</span></p>
+  </div>
+  <a class="btn" href="/customer/listings">К объявлениям</a>
+</div>
+<p class="small muted">
+  Владелец управляет реквизитами, сотрудниками и подачей заявок. Менеджер работает с объявлениями и обращениями.
+  Наблюдатель — только просмотр. Суммы вознаграждений видны владельцу и сотрудникам с соответствующим флагом.
+</p>
+
+{% if is_owner %}
+  <form method="post" action="/customer/staff/add" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <h2>Добавить сотрудника</h2>
+    <p class="small muted">Добавить можно зарегистрированного пользователя-заказчика, который ещё не состоит в вашей организации. Если он уже состоит в другой организации, он сможет переключаться между ними.</p>
+    <div class="two-col-form">
+      <div class="field">
+        <label for="phone">Телефон сотрудника</label>
+        <input id="phone" name="phone" type="tel" required placeholder="+7 9XX XXX-XX-XX">
+      </div>
+      <div class="field">
+        <label for="role">Роль</label>
+        <select id="role" name="role">
+          {% for r in role_choices %}
+            <option value="{{ r }}" {% if r == 'manager' %}selected{% endif %}>{{ role_labels[r] }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label class="check">
+        <input type="checkbox" name="view_reward_amounts" value="1">
+        Видит суммы вознаграждений (только для роли «Менеджер»)
+      </label>
+    </div>
+    <button class="btn btn-primary" type="submit">Добавить сотрудника</button>
+  </form>
+{% endif %}
+
+<div class="card card-tight">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Сотрудник</th>
+          <th>Телефон</th>
+          <th>Роль</th>
+          <th>Суммы вознаграждений</th>
+          {% if is_owner %}<th>Действия</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          {% set m = row.member %}
+          {% set u = row.user %}
+          <tr>
+            <td>
+              <b>{{ u.name if u else '—' }}</b><br>
+              <span class="small muted mono">{{ m.public_id }}</span>
+              {% if m.user_id == user.id %}<span class="badge badge-role">это вы</span>{% endif %}
+            </td>
+            <td class="nowrap">{{ u.phone if u else '—' }}</td>
+            <td>
+              {% if is_owner and m.role != 'owner' %}
+                <form method="post" action="/customer/staff/{{ m.id }}/update" class="row">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <select name="role" aria-label="Роль сотрудника {{ u.name if u else m.public_id }}">
+                    {% for r in role_choices %}
+                      <option value="{{ r }}" {% if r == m.role %}selected{% endif %}>{{ role_labels[r] }}</option>
+                    {% endfor %}
+                  </select>
+                  <label class="check small">
+                    <input type="checkbox" name="view_reward_amounts" value="1" {% if m.view_reward_amounts %}checked{% endif %}>
+                    Суммы
+                  </label>
+                  <button class="btn btn-sm" type="submit">Сохранить</button>
+                </form>
+              {% else %}
+                <span class="badge badge-role">{{ role_labels.get(m.role, m.role) }}</span>
+              {% endif %}
+            </td>
+            <td>{% if m.role == 'owner' or m.view_reward_amounts %}видит{% else %}не видит{% endif %}</td>
+            {% if is_owner %}
+              <td>
+                {% if m.role != 'owner' %}
+                  <form method="post" action="/customer/staff/{{ m.id }}/remove" class="inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button class="btn btn-sm btn-danger" type="submit">Удалить</button>
+                  </form>
+                {% else %}
+                  <span class="small muted">владелец не удаляется</span>
+                {% endif %}
+              </td>
+            {% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% if not is_owner %}
+  <p class="small muted">Управление сотрудниками доступно только владельцу организации.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Модерация материалов{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Модерация материалов</h1>
+    <p>Сообщения сторон, ещё не переданные другой стороне. Контакты в текстах маскируются при передаче; здесь показано, что найдено.</p>
+  </div>
+  <a class="btn" href="/admin/cases">К делам</a>
+</div>
+
+<div class="tabs">
+  {% for t in tabs %}
+    <a class="btn btn-sm {% if flow == t.value or (t.value == 'all' and flow == 'pending') %}btn-primary{% else %}btn-ghost{% endif %}"
+       href="/admin/moderation/materials?flow={{ t.value }}">{{ t.label }}</a>
+  {% endfor %}
+</div>
+
+{% if items %}
+<div class="stack">
+  {% for it in items %}
+  <div class="card card-tight">
+    <div class="row-between">
+      <div class="meta">
+        <a class="mono" href="/admin/cases/{{ it.fd }}"><b>{{ it.fd }}</b></a>
+        <span class="mono">{{ it.pl }}</span>
+        <span class="badge">{{ it.flow_label }}</span>
+        <span>{{ it.author_label }} <span class="mono">{{ it.author_public_id or '—' }}</span></span>
+        <span class="small muted">{{ it.created_at|fmt_both }}</span>
+      </div>
+      <div>
+        <span class="badge badge-blocked">ожидает передачи</span>
+      </div>
+    </div>
+    <div class="msg-body" style="margin-top:.5rem">{{ it.masked_body }}</div>
+    {% if it.contacts %}
+      <div class="alert alert-warn" style="margin-top:.5rem">
+        <b>Найдены контакты:</b>
+        {% for m in it.contacts %}<span class="pill">{{ m.kind }}: {{ m.value }}</span> {% endfor %}
+      </div>
+    {% endif %}
+    {% if it.files %}
+      <div class="attachments">
+        {% for f in it.files %}
+          <a class="attachment" href="/files/{{ f.id }}" target="_blank" rel="noopener">{{ f.name }}</a>
+        {% endfor %}
+      </div>
+      {% for f in it.files %}{% if f.metadata %}
+        <div class="small muted" style="margin-top:.25rem">Метаданные «{{ f.name }}»: {% for md in f.metadata %}<span class="pill">{{ md.label }}: {{ md.value }}</span> {% endfor %}</div>
+      {% endif %}{% endfor %}
+    {% endif %}
+    <div class="mt-1">
+      <a class="btn btn-sm" href="/admin/cases/{{ it.fd }}">Открыть дело и передать</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty">Нет сообщений, ожидающих передачи.</div>
+{% endif %}
+{% endblock %}

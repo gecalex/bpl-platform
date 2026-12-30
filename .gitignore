@@ -1,0 +1,15 @@
+# служебные каталоги окружения и сборки
+node_modules/
+dist/
+build/
+.DS_Store
+*.log
+
+# Python / runtime
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+var/
+.env

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Модерация объявлений{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Модерация объявлений</h1>
+    <p>Очередь объявлений: проверьте публичную версию, отсутствие контактов и реквизиты организации.</p>
+  </div>
+</div>
+
+<nav class="tabs" aria-label="Фильтр по статусу">
+  {% for key, label in [("pending_moderation", "На модерации"), ("returned", "Возвращены"), ("published", "Опубликованы"), ("paused", "Приостановлены"), ("rejected", "Отклонены"), ("all", "Все")] %}
+    <a class="tab {% if status == key %}active{% endif %}" href="/admin/moderation/listings?status={{ key }}">{{ label }}</a>
+  {% endfor %}
+</nav>
+
+{% if listings %}
+<div class="card table-wrap">
+  <table class="table">
+    <thead>
+      <tr><th>Объявление</th><th>Организация</th><th>Техника</th><th>Статус</th><th>Подано</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for l in listings %}
+      <tr>
+        <td>
+          <a class="mono" href="/admin/moderation/listings/{{ l.public_id }}">{{ l.public_id }}</a>
+          <div><strong>{{ l.title }}</strong></div>
+          {% if l.public_title and l.public_title != l.title %}<div class="small muted">Публично: {{ l.public_title }}</div>{% endif %}
+        </td>
+        <td><span class="mono">{{ l.organization.public_id }}</span><div class="small">{{ l.organization.name }}</div></td>
+        <td class="small">
+          {{ l.equipment.category }} · {{ l.equipment.brand }} {{ l.equipment.model }}
+          {% for r in REGIONS %}{% if r.slug == l.equipment.region %}<div>{{ r.name }}</div>{% endif %}{% endfor %}
+          {% if l.equipment.vin %}<div class="mono">VIN: {{ l.equipment.vin }}</div>{% endif %}
+        </td>
+        <td><span class="badge badge-{{ l.status }}">{{ LISTING_STATUS_LABELS.get(l.status, l.status) }}</span></td>
+        <td class="small nowrap">{{ l.submitted_at|fmt_both if l.submitted_at else "—" }}</td>
+        <td><a class="btn btn-sm" href="/admin/moderation/listings/{{ l.public_id }}">Открыть</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty">Объявлений в этом статусе нет.</div>
+{% endif %}
+{% endblock %}

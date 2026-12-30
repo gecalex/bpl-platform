@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Обращения{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Обращения</h1>
+    <p>Переписка с администрацией по вашим находкам. Заказчик эту ветку не видит; его контакты вам не раскрываются.</p>
+  </div>
+  <a class="btn" href="/agent/findings">К находкам</a>
+</div>
+
+{% if items %}
+  <div class="card card-tight">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Обращение</th>
+            <th>Находка</th>
+            <th>Объявление</th>
+            <th>Статус</th>
+            <th>Сообщений</th>
+            <th>Действия</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            {% set t = item.ticket %}
+            <tr>
+              <td>
+                <a class="mono" href="/agent/tickets/{{ t.id }}"><b>TK-{{ t.id }}</b></a>
+                <div class="small muted">{{ t.subject }}</div>
+              </td>
+              <td>
+                {% if item.finding %}
+                  <a class="mono" href="/agent/findings/{{ item.finding.public_id }}">{{ item.finding.public_id }}</a>
+                {% else %}—{% endif %}
+              </td>
+              <td>
+                {% if item.listing %}
+                  <span class="mono">{{ item.listing.public_id }}</span><br>
+                  {{ item.listing.public_title or item.listing.title }}
+                {% else %}—{% endif %}
+              </td>
+              <td><span class="badge badge-{{ t.status }}">{{ 'Открыто' if t.status == 'open' else t.status }}</span></td>
+              <td>{{ item.messages_count }}</td>
+              <td><a class="btn btn-sm" href="/agent/tickets/{{ t.id }}">Открыть</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="empty">Обращений пока нет. Они появятся автоматически после создания находки.</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Находка {{ finding.public_id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Находка <span class="mono">{{ finding.public_id }}</span></h1>
+    <p>
+      Статус: <span class="badge badge-{{ finding.status }}">{{ FINDING_STATUS_LABELS.get(finding.status, finding.status) }}</span>
+      · серверное время: {{ finding.server_time|fmt_both }}
+    </p>
+  </div>
+  <a class="btn" href="/agent/findings">К находкам</a>
+</div>
+
+{% if finding.reason %}
+  <div class="alert alert-danger"><b>Причина / комментарий администрации:</b> {{ finding.reason }}</div>
+{% endif %}
+{% if finding.clarification_reason %}
+  <div class="alert alert-warn"><b>Запрошено уточнение:</b> {{ finding.clarification_reason }}</div>
+{% endif %}
+
+<div class="split">
+  <div class="card">
+    <h2>Сведения о находке</h2>
+    <dl class="kv">
+      <dt>Находка</dt><dd class="mono">{{ finding.public_id }}</dd>
+      <dt>Объявление</dt>
+      <dd>
+        {% if listing %}
+          <span class="mono">{{ listing.public_id }}</span> ·
+          <a href="/catalog/{{ listing.public_id }}">{{ listing.public_title or listing.title }}</a>
+          {% if region_label %}<div class="small muted">Регион: {{ region_label }}</div>{% endif %}
+        {% else %}
+          —
+        {% endif %}
+      </dd>
+      <dt>Статус</dt><dd>{{ FINDING_STATUS_LABELS.get(finding.status, finding.status) }}</dd>
+      <dt>Серверное время</dt><dd>{{ finding.server_time|fmt_both }}</dd>
+      <dt>Дата обнаружения</dt><dd>{{ finding.discovered_at|fmt_date if finding.discovered_at else 'не указана' }}</dd>
+      <dt>Описание</dt><dd>{{ finding.description or '— (не заполнено)' }}</dd>
+      <dt>Место</dt><dd>{{ finding.location_text or '—' }}</dd>
+      {% if finding.transferred_at %}<dt>Передано заказчику</dt><dd>{{ finding.transferred_at|fmt_both }}</dd>{% endif %}
+      {% if finding.confirmed_at %}<dt>Подтверждено</dt><dd>{{ finding.confirmed_at|fmt_both }}</dd>{% endif %}
+      {% if finding.completed_at %}<dt>Завершено</dt><dd>{{ finding.completed_at|fmt_both }}</dd>{% endif %}
+      <dt>Обращение</dt>
+      <dd>
+        {% if ticket %}
+          <a class="btn btn-sm" href="/agent/tickets/{{ ticket.id }}">Переписка с администрацией (TK-{{ ticket.id }})</a>
+        {% else %}
+          —
+        {% endif %}
+      </dd>
+    </dl>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>Материалы</h2>
+      {% if originals %}
+        <div class="attachments">
+          {% for f in originals %}
+            <a class="attachment" href="/files/{{ f.id }}">
+              {{ f.original_filename }}
+              {% if f.version > 1 %}<span class="badge badge-role">v{{ f.version }}</span>{% endif %}
+              <span class="small muted">· {{ f.created_at|fmt_both }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty">Файлов пока нет.</div>
+      {% endif %}
+      {% if branch_files %}
+        <h3 class="mt-2">Из ветки с администрацией</h3>
+        <div class="attachments">
+          {% for f in branch_files %}
+            <a class="attachment" href="/files/{{ f.id }}">{{ f.original_filename }} <span class="small muted">· {{ f.created_at|fmt_both }}</span></a>
+          {% endfor %}
+        </div>
+      {% endif %}
+      <p class="small muted mt-1">Оригиналы доступны только вам и администрации. Заказчику передаются лишь копии, прошедшие проверку и очистку метаданных.</p>
+    </div>
+
+    <div class="card">
+      <h2>Добавить файлы</h2>
+      {% if originals_count >= file_limit %}
+        <div class="alert alert-warn">Достигнут лимит файлов на находку: {{ file_limit }}.</div>
+      {% else %}
+        <form method="post" action="/agent/findings/{{ finding.public_id }}/files" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="field">
+            <label for="files">Файлы (jpg, png, webp, heic, pdf, docx; до 20 МБ)</label>
+            <input id="files" name="files" type="file" multiple required>
+            <div class="hint">Загружено файлов: {{ originals_count }} из {{ file_limit }}.</div>
+          </div>
+          {% if originals %}
+            <div class="field">
+              <label for="version_of">Новая версия файла (необязательно)</label>
+              <select id="version_of" name="version_of">
+                <option value="">— обычное добавление —</option>
+                {% for f in originals %}
+                  <option value="{{ f.id }}">{{ f.original_filename }}{% if f.version > 1 %} (v{{ f.version }}){% endif %} — {{ f.created_at|fmt_both }}</option>
+                {% endfor %}
+              </select>
+              <div class="hint">При выборе файла новый материал станет его следующей версией; прежние версии не изменяются.</div>
+            </div>
+          {% endif %}
+          <button class="btn btn-primary" type="submit">Загрузить</button>
+        </form>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h2>Вознаграждение</h2>
+      {% if claim %}
+        <div class="alert alert-info">
+          Заявка <span class="mono">{{ claim.public_id }}</span> создана {{ claim.created_at|fmt_both }}.
+          Статус: <span class="badge badge-{{ claim.status }}">{{ REWARD_STATUS_LABELS.get(claim.status, claim.status) }}</span>.
+        </div>
+        <a class="btn" href="/rewards">К заявкам</a>
+      {% elif can_claim %}
+        <p>Находка подтверждена. Подтвердите условия вознаграждения, чтобы подать заявку на выплату.</p>
+        <form method="post" action="/agent/findings/{{ finding.public_id }}/claim">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="field">
+            <label class="check">
+              <input type="checkbox" name="confirm_terms" value="1" required>
+              <span>Подтверждаю условия вознаграждения и достоверность находки</span>
+            </label>
+          </div>
+          <button class="btn btn-primary" type="submit">Подтвердить условия и заявить вознаграждение</button>
+        </form>
+      {% else %}
+        <p class="small muted">Заявить вознаграждение можно только после того, как находка подтверждена заказчиком (статус «Подтверждено» или «Завершено»).</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block title %}{{ listing.public_id }} — {{ listing.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ listing.title }} <span class="badge badge-{{ listing.status }}">{{ LISTING_STATUS_LABELS.get(listing.status, listing.status) }}</span></h1>
+    <p>Объявление <span class="mono">{{ listing.public_id }}</span> · {{ org.name }} · <span class="badge badge-role">{{ org.public_id }}</span></p>
+  </div>
+  <a class="btn" href="/customer/listings">К списку</a>
+</div>
+
+{% if listing.moderation_comment %}
+  <div class="alert alert-warn"><b>Комментарий модератора:</b> {{ listing.moderation_comment }}</div>
+{% endif %}
+{% if listing.closure_requested_at %}
+  <div class="alert alert-info">Запрос на закрытие отправлен администрации: {{ listing.closure_requested_at|fmt_both }}.</div>
+{% endif %}
+{% if org.verification_status != 'verified' %}
+  <div class="alert alert-warn">
+    Организация не проверена (статус: {{ org_verify_label }}). Отправка на модерацию станет доступна после проверки.
+    <a href="/customer/profile">Профиль организации</a>
+  </div>
+{% endif %}
+
+<div class="split">
+  <div>
+    {% if can_edit %}
+      <form id="edit" method="post" action="/customer/listings/{{ listing.public_id }}" class="card">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <h2>Редактирование объявления</h2>
+        <div class="field">
+          <label for="title">Название</label>
+          <input id="title" name="title" type="text" maxlength="240" value="{{ listing.title }}">
+        </div>
+        <div class="field">
+          <label for="description">Описание</label>
+          <textarea id="description" name="description" rows="4">{{ listing.description or '' }}</textarea>
+        </div>
+        <div class="two-col-form">
+          <div class="field">
+            <label for="public_title">Публичное название</label>
+            <input id="public_title" name="public_title" type="text" maxlength="240" value="{{ listing.public_title or '' }}">
+          </div>
+          <div class="field">
+            <label for="reward_terms">Условия вознаграждения</label>
+            <input id="reward_terms" name="reward_terms" type="text" value="{{ listing.reward_terms or '' }}">
+          </div>
+        </div>
+        <div class="field">
+          <label for="public_description">Публичное описание</label>
+          <textarea id="public_description" name="public_description" rows="3">{{ listing.public_description or '' }}</textarea>
+          <div class="hint">Контакты в публичной части запрещены. Если пусто — будет использовано обычное описание.</div>
+        </div>
+        <div class="field">
+          <label for="internal_notes">Служебные заметки (не публикуются)</label>
+          <textarea id="internal_notes" name="internal_notes" rows="2">{{ listing.internal_notes or '' }}</textarea>
+        </div>
+
+        <h2>Техника</h2>
+        <div class="two-col-form">
+          <div class="field">
+            <label for="category">Категория</label>
+            <input id="category" name="category" type="text" maxlength="120" value="{{ equipment.category or '' }}">
+          </div>
+          <div class="field">
+            <label for="region">Регион</label>
+            <select id="region" name="region">
+              <option value="">Не выбран</option>
+              {% for r in regions %}
+                <option value="{{ r.slug }}" {% if equipment.region == r.slug %}selected{% endif %}>{{ r.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="brand">Марка</label>
+            <input id="brand" name="brand" type="text" maxlength="120" value="{{ equipment.brand or '' }}">
+          </div>
+          <div class="field">
+            <label for="model">Модель</label>
+            <input id="model" name="model" type="text" maxlength="120" value="{{ equipment.model or '' }}">
+          </div>
+          <div class="field">
+            <label for="year">Год выпуска</label>
+            <input id="year" name="year" type="number" min="1900" max="2100" value="{{ equipment.year if equipment.year is not none else '' }}">
+          </div>
+          <div class="field">
+            <label for="color">Цвет</label>
+            <input id="color" name="color" type="text" maxlength="80" value="{{ equipment.color or '' }}">
+          </div>
+          <div class="field">
+            <label for="vin">VIN</label>
+            <input id="vin" name="vin" type="text" maxlength="64" value="{{ equipment.vin or '' }}">
+          </div>
+          <div class="field">
+            <label for="factory_no">Заводской номер</label>
+            <input id="factory_no" name="factory_no" type="text" maxlength="64" value="{{ equipment.factory_no or '' }}">
+          </div>
+          <div class="field">
+            <label for="plate">Госномер</label>
+            <input id="plate" name="plate" type="text" maxlength="32" value="{{ equipment.plate or '' }}">
+          </div>
+        </div>
+        <button class="btn btn-primary" type="submit">Сохранить изменения</button>
+      </form>
+    {% else %}
+      <div class="card">
+        <h2>Данные объявления</h2>
+        <dl class="kv">
+          <dt>Название</dt><dd>{{ listing.title }}</dd>
+          <dt>Описание</dt><dd>{{ listing.description or '—' }}</dd>
+          <dt>Публичное название</dt><dd>{{ listing.public_title or '—' }}</dd>
+          <dt>Публичное описание</dt><dd>{{ listing.public_description or '—' }}</dd>
+          <dt>Условия вознаграждения</dt><dd>{{ listing.reward_terms or '—' }}</dd>
+          <dt>Служебные заметки</dt><dd>{{ listing.internal_notes or '—' }}</dd>
+          <dt>Категория</dt><dd>{{ equipment.category or '—' }}</dd>
+          <dt>Марка / модель</dt><dd>{{ equipment.brand or '—' }} {{ equipment.model or '' }}</dd>
+          <dt>Год / цвет</dt><dd>{{ equipment.year or '—' }} · {{ equipment.color or '—' }}</dd>
+          <dt>VIN</dt><dd class="mono">{{ equipment.vin or '—' }}</dd>
+          <dt>Заводской номер</dt><dd class="mono">{{ equipment.factory_no or '—' }}</dd>
+          <dt>Госномер</dt><dd class="mono">{{ equipment.plate or '—' }}</dd>
+          <dt>Регион</dt><dd>{{ region_label or '—' }}</dd>
+        </dl>
+        {% if not can_manage %}<p class="small muted">Просмотр доступен всем сотрудникам организации, редактирование — владельцу и менеджерам.</p>{% endif %}
+      </div>
+    {% endif %}
+
+    <div class="card">
+      <h2>Фотографии</h2>
+      {% if listing.photos %}
+        <div class="photo-grid">
+          {% for p in listing.photos %}
+            <a href="/media/listing/{{ p.id }}" title="{{ p.original_filename }}">
+              <img src="/media/listing/{{ p.id }}" alt="Фото объявления {{ listing.public_id }}: {{ p.original_filename }}" loading="lazy">
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted small">Фотографий пока нет.</p>
+      {% endif %}
+      {% if can_edit %}
+        <form method="post" action="/customer/listings/{{ listing.public_id }}/photos" enctype="multipart/form-data" class="mt-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="field">
+            <label for="photos">Добавить фотографии (jpg, png, webp; до 20 МБ каждая)</label>
+            <input id="photos" name="photos" type="file" accept="image/*" multiple>
+          </div>
+          <button class="btn" type="submit">Загрузить фотографии</button>
+        </form>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h2>История изменений</h2>
+      {% if revisions %}
+        <div class="timeline">
+          {% for r in revisions %}
+            <div class="small">{{ r.created_at|fmt_both }} — {{ r.note or 'Изменение' }}</div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted small">Ревизий пока нет.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>Действия</h2>
+      <p class="small muted">Находок по объявлению: {{ findings_total }} · передано результатов: {{ results_total }}</p>
+      {% if can_manage or results_total %}
+        <p><a class="btn" href="/customer/listings/{{ listing.public_id }}/results">Результаты ({{ results_total }})</a></p>
+      {% endif %}
+      {% if can_edit %}
+        <form method="post" action="/customer/listings/{{ listing.public_id }}/submit" class="mt-1">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-primary" type="submit">Отправить на модерацию</button>
+        </form>
+      {% endif %}
+      {% if can_close_request %}
+        <form method="post" action="/customer/listings/{{ listing.public_id }}/close-request" class="mt-1">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-danger" type="submit">Запросить закрытие</button>
+        </form>
+      {% endif %}
+      {% if can_manage and not can_edit %}
+        <p class="small muted">Редактирование доступно только для черновика и объявления, возвращённого на исправление.</p>
+      {% endif %}
+    </div>
+    <div class="card">
+      <h2>Служебное</h2>
+      <dl class="kv">
+        <dt>Создано</dt><dd>{{ listing.created_at|fmt_both }}</dd>
+        <dt>Отправлено на модерацию</dt><dd>{{ listing.submitted_at|fmt_both }}</dd>
+        <dt>Опубликовано</dt><dd>{{ listing.published_at|fmt_both }}</dd>
+        <dt>Закрыто</dt><dd>{{ listing.closed_at|fmt_both }}</dd>
+        <dt>Находок</dt><dd>{{ findings_total }}</dd>
+        <dt>Результатов передано</dt><dd>{{ results_total }}</dd>
+      </dl>
+    </div>
+  </div>
+</div>
+{% endblock %}

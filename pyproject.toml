@@ -1,0 +1,33 @@
+[project]
+name = "bpl-platform"
+version = "0.1.0"
+description = "БПЛ — База предметов лизинга: веб-платформа розыска и возврата лизингового имущества"
+requires-python = ">=3.13"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "sqlalchemy>=2.0",
+  "jinja2>=3.1",
+  "python-multipart>=0.0.9",
+  "itsdangerous>=2.2",
+  "alembic>=1.13",
+  "pillow>=10",
+  "pypdf>=7",
+  "python-docx>=1.2",
+  "reportlab>=4",
+  "lxml>=5",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=9",
+  "pytest-xdist>=3",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.alembic]
+script_location = "migrations"

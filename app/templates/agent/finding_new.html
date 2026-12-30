@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Сообщить о находке{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Сообщить о находке</h1>
+    <p>Выберите опубликованное объявление, опишите, где обнаружена техника, и приложите материалы. Время находки фиксируется сервером.</p>
+  </div>
+  <a class="btn" href="/agent/findings">К находкам</a>
+</div>
+
+{% if not listings and not selected %}
+  <div class="alert alert-warn">Сейчас нет опубликованных объявлений. Загляните в <a href="/catalog">каталог</a> позже.</div>
+{% else %}
+  <form method="post" action="/agent/findings/new" enctype="multipart/form-data" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
+    <h2>Данные находки</h2>
+    <div class="field">
+      <label for="listing_public_id">Объявление</label>
+      <select id="listing_public_id" name="listing_public_id" required>
+        <option value="">— выберите объявление —</option>
+        {% if selected and selected.public_id not in (listings|map(attribute='public_id')|list) %}
+          <option value="{{ selected.public_id }}" selected>{{ selected.public_id }} — {{ selected.public_title or selected.title }}</option>
+        {% endif %}
+        {% for l in listings %}
+          <option value="{{ l.public_id }}" {% if selected and selected.id == l.id %}selected{% endif %}>
+            {{ l.public_id }} — {{ l.public_title or l.title }}{% if l.equipment and l.equipment.region %} · {{ l.equipment.region }}{% endif %}
+          </option>
+        {% endfor %}
+      </select>
+      <div class="hint">Показываются только опубликованные объявления. Контакты заказчика вам недоступны.</div>
+    </div>
+    <div class="field">
+      <label for="description">Описание находки <span class="muted">(необязательно)</span></label>
+      <textarea id="description" name="description" rows="4" maxlength="5000" placeholder="Если есть что добавить: где и когда обнаружена техника, что подтверждает находку"></textarea>
+      <div class="hint">Необязательно. Администрация увидит объявление, дату и место, файлы и подтверждение достоверности.</div>
+    </div>
+    <div class="field">
+      <label for="location_text">Место (текстом)</label>
+      <input id="location_text" name="location_text" type="text" maxlength="500" placeholder="Например: Москва, ул. Примерная, стройплощадка">
+    </div>
+    <div class="field">
+      <label for="discovered_at">Дата обнаружения (необязательно)</label>
+      <input id="discovered_at" name="discovered_at" type="date" max="{{ now_utc().strftime('%Y-%m-%d') }}">
+      <div class="hint">Дата фактического обнаружения техники. Время подачи находки всё равно фиксируется сервером автоматически.</div>
+    </div>
+    <div class="two-col-form">
+      <div class="field">
+        <label for="lat">Широта (необязательно)</label>
+        <input id="lat" name="lat" type="text" inputmode="decimal" placeholder="55.7558">
+      </div>
+      <div class="field">
+        <label for="lng">Долгота (необязательно)</label>
+        <input id="lng" name="lng" type="text" inputmode="decimal" placeholder="37.6173">
+      </div>
+    </div>
+    <div class="field">
+      <label for="files">Фото и документы</label>
+      <input id="files" name="files" type="file" multiple>
+      <div class="hint">Допустимы jpg, png, webp, heic, pdf, docx; до 20 МБ на файл; исполняемые файлы запрещены.</div>
+    </div>
+    <div class="field">
+      <label class="check">
+        <input type="checkbox" name="reliability_confirmed" value="1" required>
+        <span>Подтверждаю, что информация о находке достоверна и указана мной лично</span>
+      </label>
+    </div>
+    <button class="btn btn-primary" type="submit">Отправить находку</button>
+    <div class="hint mt-1">Повторная отправка с тем же ключом не создаст дубль. Точные координаты видны администрации, публично не раскрываются.</div>
+  </form>
+{% endif %}
+{% endblock %}

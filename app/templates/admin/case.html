@@ -1,0 +1,371 @@
+{% extends "base.html" %}
+{% block title %}Дело {{ case.fd }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Дело <span class="mono">{{ case.fd }}</span></h1>
+    <div class="meta">
+      <span class="badge badge-{{ case.status }}">{{ case.status_label }}</span>
+      <span>Объявление <a class="mono" href="/admin/moderation/listings/{{ case.pl }}">{{ case.pl }}</a></span>
+      <span>Техника <span class="mono">{{ case.eq_public_id }}</span></span>
+      <span>Организация <span class="mono">{{ case.org_public_id }}</span> · {{ case.org_name }} ({{ case.org_verify }})</span>
+      <span>Агент <span class="mono">{{ case.agent_public_id }}</span></span>
+      <span>Ответственный: <span class="mono">{{ case.assigned_public_id }}</span></span>
+    </div>
+  </div>
+  <div>
+    <a class="btn" href="/admin/cases">К делам</a>
+    <a class="btn btn-ghost" href="/admin/moderation/materials">Модерация материалов</a>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h2>Описание находки</h2>
+    <div class="kv">
+      <div><span class="muted">Статус</span><span>{{ case.status_label }}</span></div>
+      <div><span class="muted">Техника (EQ-ID)</span><span class="mono">{{ case.eq_public_id }}</span></div>
+      <div><span class="muted">Создано</span><span>{{ case.created_at|fmt_both }}</span></div>
+      <div><span class="muted">Серверное время находки</span><span>{{ case.server_time|fmt_both }}</span></div>
+      <div><span class="muted">Дата обнаружения</span><span>{{ case.discovered_at|fmt_date if case.discovered_at else '—' }}</span></div>
+      <div><span class="muted">Место (текст)</span><span>{{ case.location_text or '—' }}</span></div>
+      <div><span class="muted">Надёжность подтверждена</span><span>{% if case.reliability_confirmed %}да{% else %}нет{% endif %}</span></div>
+      <div><span class="muted">Передано заказчику</span><span>{{ case.transferred_at|fmt_both }}</span></div>
+      <div><span class="muted">Подтверждено заказчиком</span><span>{{ case.confirmed_at|fmt_both }}</span></div>
+      <div><span class="muted">Оспорено</span><span>{{ case.disputed_at|fmt_both }}</span></div>
+      <div><span class="muted">Завершено</span><span>{{ case.completed_at|fmt_both }}</span></div>
+      <div><span class="muted">Закрыто</span><span>{{ case.closed_at|fmt_both }}</span></div>
+    </div>
+    <p style="white-space:pre-wrap; margin-top:.6rem">{{ case.description or '— (агент не указал описание)' }}</p>
+    {% if case.reason %}<div class="alert alert-info" style="margin-top:.5rem"><b>Причина:</b> {{ case.reason }}</div>{% endif %}
+    {% if case.clarification_reason %}<div class="alert alert-warn" style="margin-top:.5rem"><b>Запрошено уточнение:</b> {{ case.clarification_reason }}</div>{% endif %}
+    {% if claim %}
+      <div class="alert alert-info" style="margin-top:.5rem">
+        <b>Заявка на вознаграждение:</b>
+        <a class="mono" href="/admin/rewards/{{ claim.public_id }}">{{ claim.public_id }}</a>
+        · статус {{ REWARD_STATUS_LABELS.get(claim.status, claim.status) }}
+        {% if claim.amount_rub is not none %} · сумма {{ claim.amount_rub }} ₽{% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Чувствительные данные</h2>
+    <p class="small muted">Контакты, точные координаты и личности сторон скрыты в обычном режиме. Доступ выдаётся временным грантом; каждый запрос фиксируется в журнале аудита.</p>
+    <div class="row">
+      <a class="btn btn-sm" href="/admin/cases/{{ case.fd }}?reveal=contacts">Контакты сторон</a>
+      <a class="btn btn-sm" href="/admin/cases/{{ case.fd }}?reveal=coords">Точные координаты</a>
+      <a class="btn btn-sm" href="/admin/cases/{{ case.fd }}?reveal=identity">Личности сторон</a>
+    </div>
+    {% if revealed %}
+      <div class="alert alert-info" style="margin-top:.7rem">
+        <b>Раскрыто: {{ revealed.label }}</b> <span class="small muted">(основание: {{ revealed.reason }}; доступ записан в аудит)</span>
+        <div class="kv" style="margin-top:.4rem">
+          {% for row in revealed.rows %}
+            <div><span class="muted">{{ row.label }}</span><span class="mono">{{ row.value }}</span></div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h2>Файлы-оригиналы дела</h2>
+  {% if originals %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Файл</th><th>ID</th><th>Тип</th><th>Метаданные файла</th><th>Загрузил</th><th>Сообщение</th><th>Принят</th></tr></thead>
+        <tbody>
+          {% for f in originals %}
+            <tr>
+              <td><a href="/files/{{ f.id }}" target="_blank" rel="noopener">{{ f.name }}</a></td>
+              <td class="mono">{{ f.id }}</td>
+              <td>{{ f.content_type }}</td>
+              <td>
+                {% if f.metadata %}
+                  {% for md in f.metadata %}<span class="pill">{{ md.label }}: {{ md.value }}</span> {% endfor %}
+                {% else %}
+                  <span class="small muted">не обнаружены</span>
+                {% endif %}
+              </td>
+              <td class="mono">{{ f.uploaded_by }} <span class="small muted">{{ f.uploaded_by_role }}</span></td>
+              <td class="mono">{{ f.message_id or '—' }}</td>
+              <td class="nowrap">{{ f.created_at|fmt_both }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty">Оригиналов файлов нет.</div>
+  {% endif %}
+</div>
+
+<form class="card card-tight" method="post" action="/admin/cases/{{ case.fd }}/assign">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <h2>Назначить ответственного</h2>
+  <div class="row">
+    <div class="field">
+      <label for="assign_admin_id">Администратор</label>
+      <select id="assign_admin_id" name="admin_id" required>
+        <option value="">— выберите —</option>
+        {% for a in admin_options %}
+          <option value="{{ a.id }}" {% if a.public_id == case.assigned_public_id %}selected{% endif %}>{{ a.public_id }} · {{ a.role_label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field" style="flex:0; min-width:auto">
+      <button class="btn btn-primary" type="submit">Назначить</button>
+    </div>
+  </div>
+</form>
+
+<div class="card">
+  <h2>Ветка «Агент ↔ администратор» <span class="small muted">({{ case.agent_public_id }})</span></h2>
+  {% if agent_messages %}
+    {% for m in agent_messages %}
+      <div class="msg {{ 'msg-admin' if m.kind == 'admin' else 'msg-mine' }} {{ 'msg-copy' if m.is_copy }}">
+        <div class="msg-head">
+          <b>{{ m.author_label }}</b>
+          <span class="mono">{{ m.author_public_id or '—' }}</span>
+          <span class="small muted">{{ m.created_at|fmt_both }}</span>
+          {% if m.is_copy %}<span class="badge">копия</span>{% endif %}
+          {% if m.approved_for_transfer %}<span class="badge badge-transferred">передано</span>{% endif %}
+          {% if m.source_message_id %}<span class="small muted">по сообщению #{{ m.source_message_id }}</span>{% endif %}
+        </div>
+        <div class="msg-body" style="white-space:pre-wrap">{{ m.body }}</div>
+        {% if m.files %}
+          <div class="attachments">
+            {% for f in m.files %}
+              <a class="attachment" href="/files/{{ f.id }}" target="_blank" rel="noopener">{{ f.name }}{% if f.is_copy %} · копия{% endif %}</a>
+            {% endfor %}
+          </div>
+          {% for f in m.files %}{% if f.metadata %}
+            <div class="small muted" style="margin-top:.25rem">Метаданные «{{ f.name }}»: {% for md in f.metadata %}<span class="pill">{{ md.label }}: {{ md.value }}</span> {% endfor %}</div>
+          {% endif %}{% endfor %}
+        {% endif %}
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty">Сообщений в ветке агента пока нет.</div>
+  {% endif %}
+  <form method="post" action="/admin/cases/{{ case.fd }}/tickets/{{ agent_ticket_id }}/reply" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="field">
+      <label for="agent_reply_body">Ответ агенту</label>
+      <textarea id="agent_reply_body" name="body" rows="3" placeholder="Текст ответа агенту"></textarea>
+    </div>
+    <div class="field">
+      <label for="agent_reply_files">Вложения (фото/PDF/DOCX)</label>
+      <input id="agent_reply_files" type="file" name="files" multiple>
+    </div>
+    <button class="btn btn-primary" type="submit">Отправить ответ агенту</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Ветка «Заказчик ↔ администратор» <span class="small muted">({{ case.org_public_id }} · {{ case.org_name }})</span></h2>
+  {% if customer_messages %}
+    {% for m in customer_messages %}
+      <div class="msg {{ 'msg-admin' if m.kind == 'admin' else 'msg-mine' }} {{ 'msg-copy' if m.is_copy }}">
+        <div class="msg-head">
+          <b>{{ m.author_label }}</b>
+          <span class="mono">{{ m.author_public_id or '—' }}</span>
+          <span class="small muted">{{ m.created_at|fmt_both }}</span>
+          {% if m.is_copy %}<span class="badge">копия</span>{% endif %}
+          {% if m.approved_for_transfer %}<span class="badge badge-transferred">передано</span>{% endif %}
+          {% if m.source_message_id %}<span class="small muted">по сообщению #{{ m.source_message_id }}</span>{% endif %}
+        </div>
+        <div class="msg-body" style="white-space:pre-wrap">{{ m.body }}</div>
+        {% if m.files %}
+          <div class="attachments">
+            {% for f in m.files %}
+              <a class="attachment" href="/files/{{ f.id }}" target="_blank" rel="noopener">{{ f.name }}{% if f.is_copy %} · копия{% endif %}</a>
+            {% endfor %}
+          </div>
+          {% for f in m.files %}{% if f.metadata %}
+            <div class="small muted" style="margin-top:.25rem">Метаданные «{{ f.name }}»: {% for md in f.metadata %}<span class="pill">{{ md.label }}: {{ md.value }}</span> {% endfor %}</div>
+          {% endif %}{% endfor %}
+        {% endif %}
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty">Сообщений в ветке заказчика пока нет. Передайте материалы агентом ниже.</div>
+  {% endif %}
+  <form method="post" action="/admin/cases/{{ case.fd }}/tickets/{{ customer_ticket_id }}/reply" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="field">
+      <label for="customer_reply_body">Ответ заказчику</label>
+      <textarea id="customer_reply_body" name="body" rows="3" placeholder="Текст ответа заказчику (без данных агента)"></textarea>
+    </div>
+    <div class="field">
+      <label for="customer_reply_files">Вложения</label>
+      <input id="customer_reply_files" type="file" name="files" multiple>
+    </div>
+    <button class="btn btn-primary" type="submit">Отправить ответ заказчику</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Передать материалы заказчику <span class="small muted">(агент → заказчик)</span></h2>
+  <p class="small muted">Текст всегда проходит маскирование контактов. Файлы копируются с удалением метаданных (EXIF); оригиналы не меняются. Доступно из статуса «На проверке» или «Передано заказчику».</p>
+  <form method="post" action="/admin/cases/{{ case.fd }}/transfer">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="field">
+      <label for="transfer_source">Исходное сообщение агента (необязательно)</label>
+      <select id="transfer_source" name="source_message_id">
+        <option value="">— без исходного сообщения (свободный текст) —</option>
+        {% for m in agent_messages %}
+          {% if not m.is_copy and not m.approved_for_transfer %}
+            <option value="{{ m.id }}">#{{ m.id }} · {{ m.author_label }} · {{ m.created_at|fmt_both }} · {{ (m.body or '')[:70] }}</option>
+          {% endif %}
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="transfer_body">Текст для заказчика (если пусто — берётся текст исходного сообщения)</label>
+      <textarea id="transfer_body" name="masked_body" rows="4" placeholder="Отредактированный текст; контакты будут замаскированы повторно"></textarea>
+    </div>
+    <div class="field">
+      <label>Файлы агента (будут переданы копиями с очисткой EXIF)</label>
+      {% if agent_originals %}
+        <div class="check">
+          {% for f in agent_originals %}
+            <label class="check"><input type="checkbox" name="file_ids" value="{{ f.id }}"> {{ f.name }} <span class="small muted">(ID {{ f.id }}, {{ f.uploaded_by }})</span></label>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="small muted">Оригиналов агента по делу нет.</div>
+      {% endif %}
+    </div>
+    <div class="field">
+      <label for="transfer_reason">Комментарий к передаче</label>
+      <input id="transfer_reason" name="reason" type="text" placeholder="Например: материалы проверены, контакты замаскированы">
+    </div>
+    <button class="btn btn-primary" type="submit">Передать заказчику</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Вернуть материалы агенту <span class="small muted">(заказчик → агент)</span></h2>
+  <p class="small muted">Текст всегда маскируется; файлы заказчика передаются копиями с очисткой метаданных.</p>
+  <form method="post" action="/admin/cases/{{ case.fd }}/forward">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="field">
+      <label for="forward_source">Исходное сообщение заказчика (необязательно)</label>
+      <select id="forward_source" name="source_message_id">
+        <option value="">— без исходного сообщения (свободный текст) —</option>
+        {% for m in customer_messages %}
+          {% if not m.is_copy and not m.approved_for_transfer %}
+            <option value="{{ m.id }}">#{{ m.id }} · {{ m.author_label }} · {{ m.created_at|fmt_both }} · {{ (m.body or '')[:70] }}</option>
+          {% endif %}
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="forward_body">Текст для агента (если пусто — берётся текст исходного сообщения)</label>
+      <textarea id="forward_body" name="masked_body" rows="4" placeholder="Отредактированный текст; контакты будут замаскированы повторно"></textarea>
+    </div>
+    <div class="field">
+      <label>Файлы заказчика (будут переданы копиями с очисткой EXIF)</label>
+      {% if customer_originals %}
+        <div class="check">
+          {% for f in customer_originals %}
+            <label class="check"><input type="checkbox" name="file_ids" value="{{ f.id }}"> {{ f.name }} <span class="small muted">(ID {{ f.id }}, {{ f.uploaded_by }})</span></label>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="small muted">Оригиналов заказчика по делу нет.</div>
+      {% endif %}
+    </div>
+    <div class="field">
+      <label for="forward_reason">Комментарий к возврату</label>
+      <input id="forward_reason" name="reason" type="text" placeholder="Например: уточните место и приложите фото VIN">
+    </div>
+    <button class="btn btn-primary" type="submit">Вернуть агенту</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Передача материалов: исходный текст → очищенный текст</h2>
+  <p class="small muted">Журнал фиксирует исходный текст сообщения и очищенную версию, которая ушла получателю после маскирования контактов.</p>
+  {% if transfer_history %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Когда</th><th>Кто</th><th>Исходный текст</th><th>Очищенный (переданный) текст</th><th>Комментарий</th></tr></thead>
+        <tbody>
+          {% for t in transfer_history %}
+            <tr>
+              <td class="nowrap">{{ t.created_at|fmt_both }}</td>
+              <td class="mono">{{ t.edited_by }} <span class="small muted">{{ t.edited_by_label }}</span></td>
+              <td>
+                <div class="msg-body" style="white-space:pre-wrap">{{ t.original_body }}</div>
+                <div class="small muted">#{{ t.source_message_id }} → #{{ t.target_message_id }}</div>
+              </td>
+              <td><div class="msg-body" style="white-space:pre-wrap">{{ t.masked_body }}</div></td>
+              <td>{{ t.reason or '—' }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty">Передач с исходным сообщением ещё не было.</div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Сменить статус дела</h2>
+  {% if transitions %}
+    <form method="post" action="/admin/cases/{{ case.fd }}/status">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field">
+        <label for="to_status">Новый статус</label>
+        <select id="to_status" name="to_status" required>
+          {% for t in transitions %}
+            <option value="{{ t.value }}">{{ t.label }}{% if t.needs_reason %} (нужна причина){% endif %}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="status_reason">Причина (обязательна для уточнения, отклонения и возврата из спора)</label>
+        <textarea id="status_reason" name="reason" rows="2" placeholder="Причина перехода"></textarea>
+      </div>
+      <button class="btn btn-primary" type="submit">Применить статус</button>
+    </form>
+  {% else %}
+    <div class="empty">Для текущего статуса «{{ case.status_label }}» админ-переходов нет.</div>
+  {% endif %}
+</div>
+
+{% if audit_history %}
+<div class="card">
+  <h2>История событий по делу</h2>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Время</th><th>Событие</th><th>Актор</th><th>Причина</th><th>Версии текста (до → после)</th></tr></thead>
+      <tbody>
+        {% for e in audit_history %}
+          <tr>
+            <td class="nowrap">{{ e.at|fmt_both }}</td>
+            <td class="mono">{{ e.action }}</td>
+            <td class="mono">{{ e.actor }}</td>
+            <td>{{ e.reason or '—' }}</td>
+            <td>
+              {% if e.before or e.after %}
+                <details>
+                  <summary>показать</summary>
+                  {% if e.before %}<div class="small muted">До:</div><pre class="small">{{ e.before|tojson(indent=2) }}</pre>{% endif %}
+                  {% if e.after %}<div class="small muted">После:</div><pre class="small">{{ e.after|tojson(indent=2) }}</pre>{% endif %}
+                </details>
+              {% else %}—{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

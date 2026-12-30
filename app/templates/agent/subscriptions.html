@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Подписка и уведомления{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Подписка и уведомления</h1>
+    <p>Рассылка о новых объявлениях в выбранных регионах и входящие уведомления платформы.</p>
+  </div>
+  <a class="btn" href="/agent/findings">К находкам</a>
+</div>
+
+<div class="split">
+  <div class="card">
+    <h2>Подписка на объявления</h2>
+    {% if sub %}
+      <div class="alert {% if sub.unsubscribed_at %}alert-warn{% elif sub.is_confirmed %}alert-ok{% else %}alert-info{% endif %}">
+        {% if sub.unsubscribed_at %}
+          Подписка отписана {{ sub.unsubscribed_at|fmt_both }}. Чтобы возобновить, отправьте форму заново и подтвердите почту.
+        {% elif sub.is_confirmed %}
+          Подписка активна с {{ sub.confirmed_at|fmt_both }}. Письма приходят на {{ sub.email }}.
+        {% else %}
+          Подписка ожидает подтверждения: перейдите по ссылке из письма, отправленного на {{ sub.email }}. До подтверждения рассылка не приходит.
+        {% endif %}
+      </div>
+      <dl class="kv">
+        <dt>Email</dt><dd>{{ sub.email }}</dd>
+        <dt>Регионы</dt>
+        <dd>
+          {% if sub_regions %}
+            {% for r in REGIONS %}{% if r.slug in sub_regions %}{{ r.name }}{% if not loop.last %}, {% endif %}{% endif %}{% endfor %}
+          {% else %}
+            не выбраны
+          {% endif %}
+        </dd>
+        <dt>Частота</dt><dd>{% for key, label in frequencies %}{% if sub.frequency == key %}{{ label }}{% endif %}{% endfor %}</dd>
+        <dt>Согласие</dt><dd>{{ 'подтверждено' if sub.consent_confirmed else 'нет' }}</dd>
+      </dl>
+    {% else %}
+      <div class="alert alert-info">Подписка не оформлена. Заполните форму, и мы отправим письмо для подтверждения.</div>
+    {% endif %}
+    {% if demo_mode and (demo_confirm_url or demo_unsubscribe_url) %}
+      <div class="alert alert-warn" data-demo-email-link>
+        <b>Демо-стенд:</b> письма не отправляются по-настоящему — это заглушка.
+        <div class="row mt-1">
+          {% if demo_confirm_url %}
+            <a class="btn" href="{{ demo_confirm_url }}">Подтвердить подписку (демо-ссылка)</a>
+          {% endif %}
+          {% if demo_unsubscribe_url %}
+            <a class="btn" href="{{ demo_unsubscribe_url }}">Отписаться (демо-ссылка)</a>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+
+    <form method="post" action="/agent/subscriptions" class="mt-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field">
+        <label for="email">Email для рассылки</label>
+        <input id="email" name="email" type="email" required maxlength="255" value="{{ (sub.email if sub else '') or (user.email or '') }}">
+      </div>
+      <div class="field">
+        <label>Регионы</label>
+        <div class="check">
+          {% for r in REGIONS %}
+            <label class="check">
+              <input type="checkbox" name="regions" value="{{ r.slug }}" {% if r.slug in sub_regions %}checked{% endif %}>
+              <span>{{ r.name }}</span>
+            </label>
+          {% endfor %}
+        </div>
+        <div class="hint">Можно выбрать несколько регионов. Если не выбрать ни одного, рассылка не будет содержать объявлений.</div>
+      </div>
+      <div class="field">
+        <label for="frequency">Частота</label>
+        <select id="frequency" name="frequency">
+          {% for key, label in frequencies %}
+            <option value="{{ key }}" {% if sub and sub.frequency == key %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label class="check">
+          <input type="checkbox" name="consent_confirmed" value="1" required>
+          <span>Согласен(на) получать рассылку о новых объявлениях</span>
+        </label>
+        <div class="hint">После сохранения подписка не активна, пока вы не перейдёте по ссылке из письма. Повторная отправка формы всегда требует подтверждения заново.</div>
+      </div>
+      <button class="btn btn-primary" type="submit">Сохранить и подтвердить по почте</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="row row-between">
+      <h2>Уведомления {% if unread %}<span class="badge badge-role">{{ unread }} новых</span>{% endif %}</h2>
+      {% if unread %}
+        <form method="post" action="/agent/notifications/read-all" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-sm" type="submit">Отметить все прочитанными</button>
+        </form>
+      {% endif %}
+    </div>
+    {% if notifications %}
+      {% for n in notifications %}
+        <div class="msg {% if not n.is_read %}msg-mine{% endif %}">
+          <div class="msg-head">
+            <span><b>{{ n.title }}</b>{% if not n.is_read %} · <span class="badge badge-role">новое</span>{% endif %}</span>
+            <span>{{ n.created_at|fmt_both }}</span>
+          </div>
+          {% if n.body %}<div class="msg-body">{{ n.body }}</div>{% endif %}
+          {% if n.link %}<div class="small"><a href="{{ n.link }}">Открыть</a></div>{% endif %}
+          {% if not n.is_read %}
+            <form method="post" action="/agent/notifications/{{ n.id }}/read" class="inline mt-1">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button class="btn btn-sm btn-ghost" type="submit">Отметить прочитанным</button>
+            </form>
+          {% endif %}
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty">Уведомлений пока нет.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

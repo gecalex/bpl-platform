@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Админка{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Панель администратора</h1>
+    <p>Сводка очередей и разделы, доступные вашим правам: {{ admin_perms|join(", ") or "—" }}.</p>
+  </div>
+</div>
+
+{% if stats %}
+<div class="stats-grid">
+  {% for s in stats %}
+  <a class="card stat-card" href="{{ s.link }}">
+    <div class="stat-value">{{ s.count }}</div>
+    <div class="stat-label">{{ s.label }}</div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty">Нет доступных счётчиков — права администратора не назначены.</div>
+{% endif %}
+
+{% if sections %}
+<div class="card">
+  <h2>Разделы</h2>
+  <div class="sections-grid">
+    {% for s in sections %}
+      <a class="section-link" href="{{ s.href }}">
+        <strong>{{ s.label }}</strong>
+        <span class="small muted">{{ s.desc }}</span>
+      </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Восстановление пароля{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Восстановление пароля</h1>
+  <p class="muted">Укажите телефон, привязанный к аккаунту. Мы отправим SMS-код для смены пароля.</p>
+  <form method="post" action="/forgot" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="field">
+      <label for="phone">Телефон</label>
+      <input id="phone" name="phone" type="tel" required placeholder="+7 9XX XXX-XX-XX" autocomplete="tel">
+    </div>
+    <button class="btn btn-primary" type="submit">Отправить код</button>
+  </form>
+  <p class="small"><a href="/login">← Ко входу</a></p>
+</div>
+{% endblock %}

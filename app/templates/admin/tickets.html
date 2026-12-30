@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Обращения{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Обращения</h1>
+    <p>Обзор тикетов обеих веток: «Агент ↔ администратор» и «Заказчик ↔ администратор». Внутри тикета видны сообщения только его ветки.</p>
+  </div>
+  <div>
+    <a class="btn" href="/admin/rewards">Вознаграждения</a>
+    <a class="btn btn-ghost" href="/admin/audit">Аудит</a>
+  </div>
+</div>
+
+<form class="card card-tight" method="get" action="/admin/tickets" role="search" aria-label="Фильтры обращений">
+  <div class="filters">
+    <div class="field">
+      <label for="flow">Ветка</label>
+      <select id="flow" name="flow">
+        <option value="">Все ветки</option>
+        {% for key, label in flows.items() %}
+          <option value="{{ key }}" {% if flow == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="status">Статус</label>
+      <select id="status" name="status">
+        <option value="">Все обращения</option>
+        <option value="open" {% if status == 'open' %}selected{% endif %}>Открытые</option>
+        <option value="closed" {% if status == 'closed' %}selected{% endif %}>Закрытые</option>
+      </select>
+    </div>
+    <div class="field" style="flex:0; min-width:auto">
+      <button class="btn btn-primary" type="submit">Применить</button>
+      <a class="btn btn-ghost" href="/admin/tickets">Сбросить</a>
+    </div>
+  </div>
+</form>
+
+{% if rows %}
+<div class="card table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Обращение</th><th>Ветка</th><th>Тема</th><th>Дело</th><th>Статус</th><th>Сообщений</th><th>Создано</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><a class="mono" href="/admin/tickets/{{ r.id }}">#{{ r.id }}</a></td>
+        <td>{{ r.flow_label }}</td>
+        <td>{{ r.subject }}</td>
+        <td>
+          {% if r.fd %}
+            <a class="mono" href="/admin/cases/{{ r.fd }}">{{ r.fd }}</a>
+          {% else %}—{% endif %}
+        </td>
+        <td><span class="badge badge-{{ r.status }}">{{ 'Открыто' if r.status == 'open' else ('Закрыто' if r.status == 'closed' else r.status) }}</span></td>
+        <td>{{ r.messages_count }}</td>
+        <td class="nowrap">{{ r.created_at|fmt_both }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty">Обращений не найдено. Измените фильтры.</div>
+{% endif %}
+{% endblock %}

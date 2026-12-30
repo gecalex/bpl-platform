@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Обращение #{{ ticket_id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Обращение <span class="mono">#{{ ticket_id }}</span></h1>
+    <div class="meta">
+      <span class="badge badge-{{ ticket_status }}">{{ 'Открыто' if ticket_status == 'open' else ('Закрыто' if ticket_status == 'closed' else ticket_status) }}</span>
+      <span>{{ flow_label }}</span>
+      {% if fd %}<span>Дело <a class="mono" href="{{ case_link }}">{{ fd }}</a></span>{% endif %}
+      <span>Создано: {{ ticket_created_at|fmt_both }}</span>
+    </div>
+  </div>
+  <div>
+    <a class="btn" href="/admin/tickets">К обращениям</a>
+    {% if case_link %}<a class="btn btn-ghost" href="{{ case_link }}">Карточка дела</a>{% endif %}
+  </div>
+</div>
+
+<div class="alert alert-info">
+  <b>Ветка «{{ flow_label }}».</b>
+  <span class="small">Показаны сообщения только этой ветки; вложения — только из этих сообщений. Данные противоположной стороны здесь не раскрываются.</span>
+</div>
+
+<div class="card">
+  <h2>Сообщения ветки</h2>
+  {% if messages %}
+    {% for m in messages %}
+      <div class="msg {{ 'msg-admin' if m.is_admin else 'msg-mine' }}">
+        <div class="msg-head">
+          <b>{{ m.author_label }}</b>
+          <span class="mono">{{ m.author_public_id or '—' }}</span>
+          <span class="small muted">{{ m.created_at|fmt_both }}</span>
+          {% if m.is_admin %}<span class="badge">администратор</span>{% endif %}
+          {% if m.is_copy %}<span class="badge">копия</span>{% endif %}
+        </div>
+        <div class="msg-body" style="white-space:pre-wrap">{{ m.body }}</div>
+        {% if m.attachments %}
+          <div class="attachments">
+            {% for f in m.attachments %}
+              <a class="attachment" href="/files/{{ f.id }}" target="_blank" rel="noopener">
+                {{ f.name }} <span class="small muted">{{ f.content_type }}{% if f.is_copy %} · копия{% endif %}</span>
+              </a>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty">В этой ветке ещё нет сообщений.</div>
+  {% endif %}
+</div>
+
+<form class="card" method="post" action="/admin/tickets/{{ ticket_id }}/messages" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <h2>Ответ от имени администрации</h2>
+  <p class="small muted">Ответ попадёт только в ветку «{{ flow_label }}» и уведомит сторону этой ветки.</p>
+  <div class="field">
+    <label for="reply_body">Текст сообщения</label>
+    <textarea id="reply_body" name="body" rows="3" maxlength="8000" placeholder="Напишите ответ стороне"></textarea>
+  </div>
+  <div class="field">
+    <label for="reply_files">Вложения</label>
+    <input id="reply_files" name="files" type="file" multiple>
+    <div class="hint">Допустимые типы файлов — по правилам платформы; вложения сохраняются как копии (is_copy=True).</div>
+  </div>
+  <button class="btn btn-primary" type="submit">Отправить ответ</button>
+</form>
+{% endblock %}

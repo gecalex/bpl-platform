@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Обращение TK-{{ ticket.id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ ticket.subject }}</h1>
+    <p>
+      Обращение <span class="mono">TK-{{ ticket.id }}</span> ·
+      находка <span class="mono">{{ finding.public_id }}</span>
+      {% if listing %} · <a href="/customer/listings/{{ listing.public_id }}">{{ listing.public_id }}</a>{% endif %}
+      · статус: {{ ticket.status }}
+    </p>
+  </div>
+  <a class="btn" href="/customer/tickets">К обращениям</a>
+</div>
+<p class="small muted">Ветка заказчик ↔ администрация. Сообщения агента и его данные сюда не попадают; переданные материалы приходят только через администрацию.</p>
+
+{% if claim %}
+  <div class="alert alert-info">
+    По делу есть заявка на вознаграждение <span class="mono">{{ claim.public_id }}</span>.
+    <a href="/rewards/{{ claim.public_id }}">Открыть заявку</a>
+  </div>
+{% endif %}
+
+<div class="card">
+  <h2>Переписка</h2>
+  {% for item in messages %}
+    <div class="msg {% if item.is_admin %}msg-admin{% elif item.is_mine %}msg-mine{% endif %}">
+      <div class="msg-head">
+        <span><b>{{ item.author }}</b>{% if item.is_mine %} · вы{% endif %}</span>
+        <span>{{ item.msg.created_at|fmt_both }}</span>
+      </div>
+      <div class="msg-body">{{ item.msg.body }}</div>
+      {% if item.msg.is_copy %}<div class="small muted">Материал передан через администрацию</div>{% endif %}
+      {% if item.attachments %}
+        <div class="attachments">
+          {% for f in item.attachments %}
+            <a class="attachment" href="/files/{{ f.id }}">{{ f.original_filename }}</a>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="empty">Сообщений пока нет.</div>
+  {% endfor %}
+</div>
+
+{% if can_write %}
+  <form method="post" action="/customer/tickets/{{ ticket.id }}/messages" enctype="multipart/form-data" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <h2>Новое сообщение</h2>
+    <div class="field">
+      <label for="body">Текст сообщения</label>
+      <textarea id="body" name="body" rows="4"></textarea>
+    </div>
+    <div class="field">
+      <label for="files">Вложения (jpg, png, webp, pdf, docx; до 20 МБ)</label>
+      <input id="files" name="files" type="file" multiple>
+      <div class="hint">Не отправляйте контакты и личные данные агента: переписка ведётся через администрацию.</div>
+    </div>
+    <button class="btn btn-primary" type="submit">Отправить</button>
+  </form>
+{% else %}
+  <div class="alert alert-info">Наблюдатель может только читать переписку. Отправка сообщений доступна владельцу и менеджерам.</div>
+{% endif %}
+{% endblock %}

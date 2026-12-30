@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Вознаграждения{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Вознаграждения</h1>
+    {% if role == 'agent' %}
+      <p>Ваши заявки на вознаграждение: статус, сумма и решения администрации. Условия выплаты — в карточке объявления.</p>
+    {% else %}
+      <p>Заявки на вознаграждение по объявлениям вашей организации. Суммы видны при наличии права «видеть суммы вознаграждений».</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if rows %}
+<div class="card table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Заявка</th>
+        <th>Находка</th>
+        <th>Объявление</th>
+        <th>Статус</th>
+        <th>Сумма</th>
+        <th>Создана</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><a class="mono" href="{{ r.url }}"><b>{{ r.public_id }}</b></a></td>
+        <td><span class="mono">{{ r.fd }}</span></td>
+        <td>
+          <span class="mono">{{ r.pl }}</span><br>
+          <span class="small">{{ r.listing_title }}</span>
+          {% if r.reward_terms %}<br><span class="small muted">Условия: {{ r.reward_terms }}</span>{% endif %}
+        </td>
+        <td><span class="badge badge-{{ r.status }}">{{ r.status_label }}</span></td>
+        <td class="nowrap">
+          {% if r.amount_hidden %}
+            Сумма скрыта
+          {% elif r.amount_rub is not none %}
+            {{ r.amount_rub }} ₽
+          {% else %}
+            —
+          {% endif %}
+        </td>
+        <td class="nowrap">{{ r.created_at|fmt_both }}</td>
+        <td><a class="btn btn-sm" href="{{ r.url }}">Подробнее</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty">Заявок на вознаграждение пока нет.</div>
+{% endif %}
+{% endblock %}

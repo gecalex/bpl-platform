@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Дела по находкам{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Дела по находкам</h1>
+    <p>Все находки агентов: статус, стороны, ответственный. Карточка дела открывается по FD-ID.</p>
+  </div>
+  <a class="btn" href="/admin/moderation/materials">Модерация материалов</a>
+</div>
+
+<form class="card card-tight" method="get" action="/admin/cases" role="search" aria-label="Фильтры дел">
+  <div class="filters">
+    <div class="field" style="flex:2; min-width:220px">
+      <label for="q">Поиск</label>
+      <input id="q" name="q" type="search" value="{{ q }}" placeholder="FD-ID, PL-ID, AG-ID, LC-ID, описание" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="status">Статус</label>
+      <select id="status" name="status">
+        <option value="">Все статусы</option>
+        {% for key, label in FINDING_STATUS_LABELS.items() %}
+          <option value="{{ key }}" {% if status == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field" style="flex:0; min-width:auto">
+      <button class="btn btn-primary" type="submit">Применить</button>
+      <a class="btn btn-ghost" href="/admin/cases">Сбросить</a>
+    </div>
+  </div>
+</form>
+
+{% if cases %}
+<div class="card table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Дело</th><th>Объявление</th><th>Статус</th><th>Агент</th>
+        <th>Организация</th><th>Создано</th><th>Ответственный</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in cases %}
+      <tr>
+        <td>
+          <a class="mono" href="/admin/cases/{{ c.fd }}">{{ c.fd }}</a>
+          <div class="small muted">{{ c.description or '—' }}</div>
+        </td>
+        <td><a class="mono" href="/admin/cases/{{ c.fd }}">{{ c.pl }}</a></td>
+        <td><span class="badge badge-{{ c.status }}">{{ c.status_label }}</span></td>
+        <td class="mono">{{ c.agent }}</td>
+        <td><span class="mono">{{ c.org }}</span> <span class="small muted">{{ c.org_name }}</span></td>
+        <td class="nowrap">{{ c.created_at|fmt_both }}</td>
+        <td class="mono">{{ c.assigned }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty">Дел не найдено. Измените фильтры или дождитесь новых находок.</div>
+{% endif %}
+{% endblock %}

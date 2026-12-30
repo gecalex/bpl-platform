@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Подтверждение телефона{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Подтверждение телефона</h1>
+  <p>Мы отправили SMS с 6-значным кодом на номер <b>{{ phone|mask_phone }}</b>. Код действует 10 минут.</p>
+  {% if demo_code %}
+  <div class="alert alert-warn" data-demo-sms-code>
+    <b>Демо-стенд:</b> SMS не отправляется по-настоящему — это заглушка. Код подтверждения:
+    <span class="mono" style="font-size:1.4em;letter-spacing:.12em"><b>{{ demo_code.code }}</b></span>
+    <div class="small">Действует до {{ demo_code.expires_msk }} (ещё около {{ demo_code.minutes }} мин). Введите его в поле ниже.</div>
+  </div>
+  {% elif demo_mode %}
+  <div class="alert alert-info" data-demo-sms-code>
+    <b>Демо-стенд:</b> SMS не отправляется по-настоящему. Действующего кода сейчас нет (использован, истёк или ввод временно заблокирован) — запросите новый код кнопкой ниже или дождитесь окончания блокировки.
+  </div>
+  {% endif %}
+  <form method="post" action="/verify" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="field">
+      <label for="code">Код из SMS</label>
+      <input id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" autofocus>
+      <div class="hint">5 неверных попыток — временная блокировка на 15 минут.</div>
+    </div>
+    <button class="btn btn-primary btn-lg" type="submit">Подтвердить</button>
+  </form>
+  <form method="post" action="/verify/resend" class="mt-1">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn" type="submit">Отправить код повторно</button>
+  </form>
+</div>
+{% endblock %}

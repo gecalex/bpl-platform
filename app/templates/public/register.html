@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Регистрация{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Регистрация</h1>
+  <p class="muted">Создайте аккаунт агента или заказчика. Телефон подтверждается SMS-кодом.{% if demo_mode %} На демо-стенде код показывается прямо на следующей странице подтверждения.{% endif %}</p>
+  <form method="post" action="/register" class="card" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <fieldset>
+      <legend>Роль</legend>
+      <label class="check"><input type="radio" name="role" value="agent" {% if (form.role if form else 'agent') != 'customer' %}checked{% endif %}> <span><b>Агент</b> — ищу технику и сообщаю о находках, получаю вознаграждение.</span></label>
+      <label class="check"><input type="radio" name="role" value="customer" {% if form and form.role == 'customer' %}checked{% endif %}> <span><b>Заказчик</b> — лизинговая компания или собственник, размещает объявления о розыске.</span></label>
+    </fieldset>
+    <div class="field">
+      <label for="name">Имя и фамилия</label>
+      <input id="name" name="name" type="text" required minlength="2" autocomplete="name" value="{{ form.name if form else '' }}">
+    </div>
+    <div class="two-col-form">
+      <div class="field">
+        <label for="phone">Телефон</label>
+        <input id="phone" name="phone" type="tel" required placeholder="+7 9XX XXX-XX-XX" autocomplete="tel" value="{{ form.phone if form else '' }}">
+        <div class="hint">Используется для входа и SMS-подтверждения.</div>
+      </div>
+      <div class="field">
+        <label for="email">Email <span class="muted">(необязательно)</span></label>
+        <input id="email" name="email" type="email" autocomplete="email" value="{{ form.email if form else '' }}">
+        <div class="hint">Для уведомлений и подписки на дайджест.</div>
+      </div>
+    </div>
+    <div id="org-fields" style="display:none">
+      <div class="two-col-form">
+        <div class="field">
+          <label for="org_name">Название организации</label>
+          <input id="org_name" name="org_name" type="text" value="{{ form.org_name if form else '' }}">
+        </div>
+        <div class="field">
+          <label for="inn">ИНН <span class="muted">(необязательно)</span></label>
+          <input id="inn" name="inn" type="text" inputmode="numeric" value="{{ form.inn if form else '' }}">
+          <div class="hint">Проверка организации выполняется администратором.</div>
+        </div>
+      </div>
+    </div>
+    <div class="two-col-form">
+      <div class="field">
+        <label for="password">Пароль</label>
+        <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password">
+        <div class="hint">Не короче 8 символов.</div>
+      </div>
+      <div class="field">
+        <label for="password2">Пароль ещё раз</label>
+        <input id="password2" name="password2" type="password" required minlength="8" autocomplete="new-password">
+      </div>
+    </div>
+    <fieldset>
+      <legend>Согласия</legend>
+      <label class="check"><input type="checkbox" name="agree_rules" value="1" required> <span>Я принимаю <a href="/docs/rules" target="_blank">Правила платформы</a>.</span></label>
+      <label class="check"><input type="checkbox" name="agree_privacy" value="1" required> <span>Я даю согласие на обработку персональных данных согласно <a href="/docs/privacy" target="_blank">Политике ПДн</a>.</span></label>
+      <label class="check"><input type="checkbox" name="agree_rewards" value="1" required> <span>Я ознакомлен(а) с <a href="/docs/reward_terms" target="_blank">Условиями вознаграждений</a>.</span></label>
+      <div class="hint">Факт согласия с каждой редакцией фиксируется в журнале. Без всех трёх согласий регистрация невозможна.</div>
+    </fieldset>
+    <button class="btn btn-primary btn-lg" type="submit">Создать аккаунт</button>
+    <p class="small muted mt-1">Уже зарегистрированы? <a href="/login">Войти</a></p>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var radios = document.querySelectorAll('input[name=role]');
+  var org = document.getElementById('org-fields');
+  function sync() {
+    var isCustomer = document.querySelector('input[name=role]:checked').value === 'customer';
+    org.style.display = isCustomer ? 'block' : 'none';
+    document.getElementById('org_name').required = isCustomer;
+  }
+  radios.forEach(function (r) { r.addEventListener('change', sync); });
+  sync();
+})();
+</script>
+{% endblock %}

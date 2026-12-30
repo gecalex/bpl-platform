@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Вознаграждения{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Вознаграждения</h1>
+    <p>Очередь заявок агентов: сумма, статус и решения. Доступ — у администраторов с правом «Вознаграждения» или «Ведение находок».</p>
+  </div>
+  <a class="btn" href="/admin/tickets">Обзор обращений</a>
+</div>
+
+<form class="card card-tight" method="get" action="/admin/rewards" role="search" aria-label="Фильтр заявок">
+  <div class="filters">
+    <div class="field">
+      <label for="status">Статус заявки</label>
+      <select id="status" name="status">
+        <option value="">Все статусы</option>
+        {% for key, label in statuses.items() %}
+          <option value="{{ key }}" {% if status == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field" style="flex:0; min-width:auto">
+      <button class="btn btn-primary" type="submit">Применить</button>
+      <a class="btn btn-ghost" href="/admin/rewards">Сбросить</a>
+    </div>
+  </div>
+</form>
+
+{% if rows %}
+<div class="card table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Заявка</th><th>Находка</th><th>Агент</th><th>Организация</th>
+        <th>Сумма, ₽</th><th>Статус</th><th>Создана</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><a class="mono" href="/admin/rewards/{{ r.public_id }}">{{ r.public_id }}</a></td>
+        <td><span class="mono">{{ r.fd }}</span></td>
+        <td class="mono">{{ r.ag }}</td>
+        <td><span class="mono">{{ r.lc }}</span> <span class="small muted">{{ r.org_name }}</span></td>
+        <td class="nowrap">{% if r.amount_rub is not none %}{{ r.amount_rub }}{% else %}—{% endif %}</td>
+        <td><span class="badge badge-{{ r.status }}">{{ r.status_label }}</span></td>
+        <td class="nowrap">{{ r.created_at|fmt_both }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty">Заявок не найдено. Измените фильтр или дождитесь заявлений агентов.</div>
+{% endif %}
+{% endblock %}

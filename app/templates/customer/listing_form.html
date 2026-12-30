@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Новое объявление{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Новое объявление</h1>
+    <p>Черновик можно сохранить с любыми неполными данными и дозаполнить позже. Отправка на модерацию доступна только проверенной организации.</p>
+  </div>
+  <a class="btn" href="/customer/listings">К списку</a>
+</div>
+<form method="post" action="/customer/listings/new" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <h2>Объявление</h2>
+  <div class="field">
+    <label for="title">Название (внутреннее и для модерации)</label>
+    <input id="title" name="title" type="text" maxlength="240" value="{{ form.get('title', '') }}">
+  </div>
+  <div class="field">
+    <label for="description">Описание (видит модератор; публично — только после проверки)</label>
+    <textarea id="description" name="description" rows="4">{{ form.get('description', '') }}</textarea>
+  </div>
+  <div class="two-col-form">
+    <div class="field">
+      <label for="public_title">Публичное название</label>
+      <input id="public_title" name="public_title" type="text" maxlength="240" value="{{ form.get('public_title', '') }}">
+      <div class="hint">Если пусто — на модерацию уйдёт обычное название.</div>
+    </div>
+    <div class="field">
+      <label for="reward_terms">Условия вознаграждения</label>
+      <input id="reward_terms" name="reward_terms" type="text" value="{{ form.get('reward_terms', '') }}">
+    </div>
+  </div>
+  <div class="field">
+    <label for="public_description">Публичное описание</label>
+    <textarea id="public_description" name="public_description" rows="3">{{ form.get('public_description', '') }}</textarea>
+    <div class="hint">Не указывайте контакты: они не допускаются в публичной части.</div>
+  </div>
+  <div class="field">
+    <label for="internal_notes">Служебные заметки (не публикуются)</label>
+    <textarea id="internal_notes" name="internal_notes" rows="2">{{ form.get('internal_notes', '') }}</textarea>
+  </div>
+
+  <h2>Техника</h2>
+  <div class="two-col-form">
+    <div class="field">
+      <label for="category">Категория</label>
+      <input id="category" name="category" type="text" maxlength="120" value="{{ form.get('category', '') }}" placeholder="Экскаваторы">
+    </div>
+    <div class="field">
+      <label for="region">Регион</label>
+      <select id="region" name="region">
+        <option value="">Не выбран</option>
+        {% for r in regions %}
+          <option value="{{ r.slug }}" {% if form.get('region', '') == r.slug or form.get('region', '') == r.name %}selected{% endif %}>{{ r.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="brand">Марка</label>
+      <input id="brand" name="brand" type="text" maxlength="120" value="{{ form.get('brand', '') }}">
+    </div>
+    <div class="field">
+      <label for="model">Модель</label>
+      <input id="model" name="model" type="text" maxlength="120" value="{{ form.get('model', '') }}">
+    </div>
+    <div class="field">
+      <label for="year">Год выпуска</label>
+      <input id="year" name="year" type="number" min="1900" max="2100" value="{{ form.get('year', '') }}">
+    </div>
+    <div class="field">
+      <label for="color">Цвет</label>
+      <input id="color" name="color" type="text" maxlength="80" value="{{ form.get('color', '') }}">
+    </div>
+    <div class="field">
+      <label for="vin">VIN</label>
+      <input id="vin" name="vin" type="text" maxlength="64" value="{{ form.get('vin', '') }}">
+    </div>
+    <div class="field">
+      <label for="factory_no">Заводской номер</label>
+      <input id="factory_no" name="factory_no" type="text" maxlength="64" value="{{ form.get('factory_no', '') }}">
+    </div>
+    <div class="field">
+      <label for="plate">Госномер</label>
+      <input id="plate" name="plate" type="text" maxlength="32" value="{{ form.get('plate', '') }}">
+    </div>
+  </div>
+  <button class="btn btn-primary" type="submit">Сохранить черновик</button>
+  <a class="btn btn-ghost" href="/customer/listings">Отмена</a>
+</form>
+{% endblock %}

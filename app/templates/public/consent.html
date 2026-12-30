@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Согласия с документами{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Согласия с документами</h1>
+  {% if pending %}
+    <div class="alert alert-warn">Опубликованы новые редакции документов. Без подтверждения согласия работа с платформой ограничена.</div>
+    <form method="post" action="/consent" class="card">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {% for v in versions %}
+        <div class="card card-tight">
+          <div class="row-between"><b>{{ v.title }}</b><span class="badge">ред. {{ v.version }}</span></div>
+          <div class="small muted">Опубликовано: {{ v.published_at|fmt_both }}</div>
+          <p class="small">{{ v.body[:400] }}{% if v.body|length > 400 %}…{% endif %}</p>
+          {% if v.id in accepted_ids %}
+            <span class="badge badge-confirmed">Согласие уже сохранено</span>
+            {% set acc = accepted.get(v.id) %}
+            {% if acc %}<div class="small muted">Принято: {{ acc.accepted_at|fmt_both }}</div>{% endif %}
+          {% else %}
+            <label class="check"><input type="checkbox" name="agree_{{ v.id }}" value="1" required> <span>Я принимаю «{{ v.title }}» (ред. {{ v.version }}) и <a href="/docs/{{ v.kind }}" target="_blank">полный текст</a>.</span></label>
+          {% endif %}
+        </div>
+      {% endfor %}
+      <button class="btn btn-primary" type="submit">Сохранить согласия</button>
+    </form>
+  {% else %}
+    <div class="alert alert-ok">Все актуальные редакции документов приняты.</div>
+    {% for v in versions %}
+      <div class="card card-tight">
+        <div class="row-between"><b>{{ v.title }}</b><span class="badge">ред. {{ v.version }}</span></div>
+        {% set acc = accepted.get(v.id) %}
+        {% if acc %}<div class="small muted">Принято: {{ acc.accepted_at|fmt_both }}</div>{% endif %}
+        <p class="small muted">Вы приняли эту редакцию. <a href="/docs/{{ v.kind }}">Открыть текст</a>.</p>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  {% if accepted_rows %}
+    <div class="card">
+      <h2>История принятых согласий</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Документ</th>
+              <th>Редакция</th>
+              <th>Принято</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in accepted_rows %}
+              <tr>
+                <td>{{ row.version.title }}</td>
+                <td>{{ row.version.version }}</td>
+                <td class="nowrap">{{ row.acceptance.accepted_at|fmt_both }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Организации{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Организации</h1>
+    <p>Проверка реквизитов и верификация заказчиков. Публикация объявлений доступна только проверенным организациям.</p>
+  </div>
+</div>
+
+<nav class="tabs" aria-label="Фильтр по статусу">
+  {% for key, label in [("pending", "На проверке"), ("verified", "Проверены"), ("rejected", "Отклонены"), ("unverified", "Не проверены"), ("all", "Все")] %}
+    <a class="tab {% if status == key %}active{% endif %}" href="/admin/orgs?status={{ key }}">{{ label }}</a>
+  {% endfor %}
+</nav>
+
+{% if orgs %}
+<div class="card table-wrap">
+  <table class="table">
+    <thead>
+      <tr><th>Организация</th><th>Реквизиты и контакты</th><th>Документы</th><th>Статус</th><th>Подано / проверено</th><th>Действия</th></tr>
+    </thead>
+    <tbody>
+      {% for org in orgs %}
+      <tr>
+        <td>
+          <span class="mono">{{ org.public_id }}</span>
+          <div><strong>{{ org.name }}</strong></div>
+          {% if org.is_blocked %}<span class="badge badge-rejected">заблокирована</span>{% endif %}
+        </td>
+        <td class="small">
+          {% if org.inn %}<div>ИНН: <span class="mono">{{ org.inn }}</span></div>{% endif %}
+          {% if org.ogrn %}<div>ОГРН: <span class="mono">{{ org.ogrn }}</span></div>{% endif %}
+          {% if org.requisites %}<div class="muted">{{ org.requisites }}</div>{% endif %}
+          {% if org.contact_person %}<div>{{ org.contact_person }}</div>{% endif %}
+          {% if org.contact_phone %}<div>{{ org.contact_phone|mask_phone }}</div>{% endif %}
+          {% if org.contact_email %}<div>{{ org.contact_email }}</div>{% endif %}
+        </td>
+        <td class="small">
+          {% set docs = org_documents.get(org.id, []) %}
+          {% if docs %}
+            <ul style="list-style:none; margin:0; padding:0">
+              {% for d in docs %}
+                <li>
+                  <a href="{{ d.url }}">{{ d.name }}</a>
+                  <span class="muted">· {{ d.size_label }} · {{ d.created_at|fmt_both }}</span>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <span class="muted">Документы не загружены</span>
+          {% endif %}
+        </td>
+        <td>
+          <span class="badge badge-{{ org.verification_status }}">{{ ORG_VERIFY_LABELS.get(org.verification_status, org.verification_status) }}</span>
+          {% if org.verification_reason %}<div class="small muted">Причина: {{ org.verification_reason }}</div>{% endif %}
+        </td>
+        <td class="small nowrap">
+          {% if org.verification_submitted_at %}<div>Подано: {{ org.verification_submitted_at|fmt_both }}</div>{% endif %}
+          {% if org.verified_at %}<div>Проверено: {{ org.verified_at|fmt_both }}</div>{% endif %}
+        </td>
+        <td>
+          {% if org.verification_status == "pending" %}
+            <form method="post" action="/admin/orgs/{{ org.public_id }}/verify" class="inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button class="btn btn-primary btn-sm" type="submit">Подтвердить</button>
+            </form>
+            <form method="post" action="/admin/orgs/{{ org.public_id }}/reject" class="stack-sm">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <label class="sr-only" for="reason-{{ org.id }}">Причина отклонения</label>
+              <input id="reason-{{ org.id }}" name="reason" type="text" placeholder="Причина отклонения" required>
+              <button class="btn btn-danger btn-sm" type="submit">Отклонить</button>
+            </form>
+          {% else %}
+            <span class="small muted">—</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty">Организаций в этом статусе нет.</div>
+{% endif %}
+{% endblock %}

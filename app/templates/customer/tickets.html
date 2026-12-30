@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Обращения{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Обращения</h1>
+    <p>Переписка с администрацией по находкам, переданным вашей организации. Данные агента не показываются.</p>
+  </div>
+  <a class="btn" href="/customer/listings">К объявлениям</a>
+</div>
+{% if items %}
+  <div class="card card-tight">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Обращение</th>
+            <th>Находка</th>
+            <th>Объявление</th>
+            <th>Сообщений</th>
+            <th>Создано</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td><span class="mono">TK-{{ item.ticket.id }}</span><br><b>{{ item.ticket.subject }}</b></td>
+              <td><span class="mono">{{ item.finding.public_id }}</span></td>
+              <td>
+                {% if item.listing %}
+                  <a href="/customer/listings/{{ item.listing.public_id }}">{{ item.listing.public_id }}</a>
+                {% else %}—{% endif %}
+              </td>
+              <td>{{ item.messages_count }}</td>
+              <td class="nowrap">{{ item.ticket.created_at|fmt_date }}</td>
+              <td><a class="btn btn-sm" href="/customer/tickets/{{ item.ticket.id }}">Открыть</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="empty">Обращений пока нет.</div>
+{% endif %}
+{% endblock %}

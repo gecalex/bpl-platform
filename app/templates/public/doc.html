@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="narrow">
+  <div class="card">
+    <div class="meta" style="margin-bottom:.4rem"><span class="badge">Документ</span><span>редакция {{ version_obj.version }}</span><span>опубликовано {{ version_obj.published_at|fmt_both }}</span></div>
+    <h1>{{ version_obj.title }}</h1>
+    <div style="white-space:pre-wrap">{{ version_obj.body }}</div>
+    <hr>
+    <p class="small muted">Документ является демонстрационным текстом для учебного прототипа и не заменяет юридическую редакцию заказчика. Актуальная версия документа — та, что отмечена как текущая; факт согласия сохраняется с привязкой к версии.</p>
+    <a class="btn" href="/help">Помощь</a>
+  </div>
+</div>
+{% endblock %}

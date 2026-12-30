@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}{{ listing.title }}{% endblock %}
+{% block content %}
+{% set status_label = LISTING_STATUS_LABELS.get(listing.status, listing.status) %}
+<div class="page-head">
+  <div>
+    <div class="meta" style="margin-bottom:.35rem"><span class="badge badge-{{ listing.status }}">{{ status_label }}</span><span>{{ listing.public_id }}</span><span>{{ listing.region_name }}</span></div>
+    <h1>{{ listing.title }}</h1>
+    <p>{{ listing.category }} · {{ listing.brand }} {{ listing.model }}{% if listing.year %} · {{ listing.year }}{% endif %}</p>
+  </div>
+  <a class="btn" href="/catalog">← В каталог</a>
+</div>
+{% if listing.status == 'closed' %}
+  <div class="alert alert-info" role="status">Объявление закрыто: поиск по нему завершён, новые находки не принимаются.</div>
+{% elif listing.status == 'paused' %}
+  <div class="alert alert-warn" role="status">Объявление приостановлено: приём новых находок временно недоступен.</div>
+{% endif %}
+<div class="split">
+  <div>
+    <section class="card">
+      <h2>Описание</h2>
+      <p style="white-space:pre-wrap">{{ listing.description or 'Описание не указано.' }}</p>
+      {% if listing.reward_terms %}
+        <h3 class="mt-2">Условия вознаграждения</h3>
+        <p style="white-space:pre-wrap">{{ listing.reward_terms }}</p>
+      {% endif %}
+    </section>
+    {% if listing.photos %}
+      <section class="card">
+        <h2>Фотографии</h2>
+        <div class="photo-grid">
+          {% for p in listing.photos %}<a href="{{ p.url }}" target="_blank" rel="noopener"><img src="{{ p.url }}" alt="Фото техники" loading="lazy" onerror="this.style.display='none'"></a>{% endfor %}
+        </div>
+      </section>
+    {% endif %}
+  </div>
+  <aside>
+    <section class="card">
+      <h2>Характеристики</h2>
+      <dl class="kv">
+        <dt>Категория</dt><dd>{{ listing.category }}</dd>
+        <dt>Марка</dt><dd>{{ listing.brand }}</dd>
+        <dt>Модель</dt><dd>{{ listing.model }}</dd>
+        <dt>Год выпуска</dt><dd>{{ listing.year or '—' }}</dd>
+        <dt>Цвет</dt><dd>{{ listing.color or '—' }}</dd>
+        <dt>VIN</dt><dd class="mono">{{ listing.vin or '—' }}</dd>
+        <dt>Заводской №</dt><dd class="mono">{{ listing.factory_no or '—' }}</dd>
+        <dt>Госномер</dt><dd class="mono">{{ listing.plate or '—' }}</dd>
+        <dt>Регион</dt><dd>{{ listing.region_name }}</dd>
+      </dl>
+    </section>
+    {% if listing.status == 'published' %}
+      <section class="card">
+        <h2>Нашли эту технику?</h2>
+        {% if user and user.role == 'agent' %}
+          <p class="small">Сообщите о находке через платформу. Не публикуйте контакты в открытых полях — они предназначены только для администратора.</p>
+          <a class="btn btn-primary" href="/agent/findings/new?listing={{ listing.public_id }}">Сообщить о находке</a>
+        {% elif user %}
+          <p class="small">Сообщать о находках могут только зарегистрированные агенты. Ваша роль — {{ user.role }}.</p>
+        {% else %}
+          <p class="small">Сообщить о находке может зарегистрированный агент. Войдите — после входа вы вернётесь к этому объявлению.</p>
+          <a class="btn btn-primary" href="/login?next=/catalog/{{ listing.public_id }}">Сообщить о находке</a>
+        {% endif %}
+        <p class="small muted mt-1">Прямые контакты заказчика и агента скрыты. Связь идёт через администратора платформы.</p>
+      </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

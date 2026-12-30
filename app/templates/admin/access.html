@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Доступы{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Доступы</h1>
+    <p>Временные гранты на чувствительные данные (контакты, координаты, личность) и права администраторов. Выдаёт и отзывает только суперадминистратор; права действуют сразу.</p>
+  </div>
+  <a class="btn" href="/admin/audit">Журнал аудита</a>
+</div>
+
+{% if not is_super %}
+<div class="alert alert-info">
+  <b>Режим просмотра.</b> <span class="small">Вы видите только собственные гранты. Выдача и отзыв грантов доступны суперадминистратору.</span>
+</div>
+{% endif %}
+
+{% if is_super %}
+<div class="grid grid-2">
+  <form class="card" method="post" action="/admin/access">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <h2>Выдать грант</h2>
+    <div class="field">
+      <label for="grant_admin">Администратор</label>
+      <select id="grant_admin" name="admin_id" required>
+        <option value="">— выберите —</option>
+        {% for a in admin_options %}
+          <option value="{{ a.id }}">{{ a.public_id }} · {{ a.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="grant_scope">Область доступа</label>
+      <select id="grant_scope" name="scope" required>
+        {% for s in scopes %}
+          <option value="{{ s }}">{{ scope_labels.get(s, s) }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="grant_reason">Причина <span class="small muted">(обязательно)</span></label>
+      <textarea id="grant_reason" name="reason" rows="2" required maxlength="2000"></textarea>
+    </div>
+    <div class="field">
+      <label for="grant_expires">Действует до (UTC)</label>
+      <input id="grant_expires" name="expires_at" type="datetime-local">
+      <div class="hint">Дата/время в прошлом отклоняются. Можно указать только дату — грант будет действовать до конца суток.</div>
+    </div>
+    <div class="field">
+      <label for="grant_legal_basis">Правовое основание</label>
+      <input id="grant_legal_basis" name="legal_basis" type="text" maxlength="500" placeholder="Например: рассмотрение спора по обращению">
+    </div>
+    <button class="btn btn-primary" type="submit">Выдать грант</button>
+  </form>
+
+  <form class="card" method="post" action="/admin/access/admins">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <h2>Создать администратора</h2>
+    <p class="small muted">Создаётся только роль «Администратор»; суперадминистратором через эту форму стать нельзя.</p>
+    <div class="field">
+      <label for="admin_phone">Телефон</label>
+      <input id="admin_phone" name="phone" type="tel" required placeholder="+7 900 000-00-00">
+    </div>
+    <div class="field">
+      <label for="admin_name">Имя</label>
+      <input id="admin_name" name="name" type="text" required maxlength="160">
+    </div>
+    <div class="field">
+      <label for="admin_password">Пароль <span class="small muted">(не короче 8 символов)</span></label>
+      <input id="admin_password" name="password" type="password" required minlength="8" autocomplete="new-password">
+    </div>
+    <div class="field">
+      <label>Права</label>
+      {% for p in perms %}
+        <label class="check"><input type="checkbox" name="permissions" value="{{ p }}"> {{ perm_labels.get(p, p) }}</label>
+      {% endfor %}
+    </div>
+    <button class="btn btn-primary" type="submit">Создать администратора</button>
+  </form>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Гранты{% if not is_super %} (мои){% endif %}</h2>
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>#</th><th>Администратор</th><th>Область</th><th>Причина</th><th>Выдал</th><th>Действует до</th><th>Отозван</th><th>Статус</th>{% if is_super %}<th>Отзыв</th>{% endif %}</tr>
+      </thead>
+      <tbody>
+        {% for g in rows %}
+        <tr>
+          <td class="mono">{{ g.id }}</td>
+          <td><span class="mono">{{ g.admin }}</span> <span class="small muted">{{ g.admin_name }}</span></td>
+          <td>{{ g.scope_label }} <span class="small muted mono">{{ g.scope }}</span></td>
+          <td class="small">{{ g.reason }}</td>
+          <td class="mono">{{ g.granted_by }}</td>
+          <td class="nowrap">{{ g.expires_at|fmt_both }}</td>
+          <td class="nowrap">{{ g.revoked_at|fmt_both }}</td>
+          <td><span class="badge badge-{{ g.state }}">{{ g.state_label }}</span></td>
+          {% if is_super %}
+          <td>
+            {% if not g.revoked_at %}
+            <form method="post" action="/admin/access/{{ g.id }}/revoke" class="inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input name="reason" type="text" required maxlength="1000" placeholder="причина отзыва" aria-label="Причина отзыва гранта {{ g.id }}">
+              <button class="btn btn-danger btn-sm" type="submit">Отозвать</button>
+            </form>
+            {% else %}<span class="muted">—</span>{% endif %}
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">Грантов пока нет.</div>
+  {% endif %}
+</div>
+
+{% if is_super %}
+<div class="card">
+  <h2>Администраторы и права</h2>
+  {% if admin_rows %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>ID</th><th>Имя</th><th>Роль</th><th>Права</th><th>Изменить права</th></tr></thead>
+      <tbody>
+        {% for a in admin_rows %}
+        <tr>
+          <td class="mono">{{ a.public_id }}</td>
+          <td>{{ a.name }}</td>
+          <td><span class="badge badge-role">{{ a.role_label }}</span></td>
+          <td>
+            {% if a.is_super %}
+              <span class="small">все права (суперадминистратор)</span>
+            {% else %}
+              {{ a.perm_labels|join(', ') if a.perm_labels else 'нет прав' }}
+            {% endif %}
+          </td>
+          <td>
+            {% if a.is_super %}
+              <span class="muted">не меняется</span>
+            {% else %}
+            <form method="post" action="/admin/access/admins/{{ a.id }}/permissions">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              {% for p in perms %}
+                <label class="check"><input type="checkbox" name="permissions" value="{{ p }}" {% if p in a.permissions %}checked{% endif %}> {{ perm_labels.get(p, p) }}</label>
+              {% endfor %}
+              <div><button class="btn btn-sm btn-primary" type="submit">Сохранить права</button></div>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">Администраторов нет.</div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

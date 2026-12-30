@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Мои объявления{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Объявления организации</h1>
+    <p>{{ org.name }} · <span class="badge badge-role">{{ org.public_id }}</span> · статус проверки: {{ org_verify_label }}</p>
+  </div>
+  {% if can_manage %}<a class="btn btn-primary" href="/customer/listings/new">Разместить объявление</a>{% endif %}
+</div>
+{% if org.verification_status != 'verified' %}
+  <div class="alert alert-warn">
+    Организация не проверена. Отправка объявлений на модерацию станет доступна после проверки.
+    <a href="/customer/profile">Заполнить реквизиты и подать заявку</a>.
+  </div>
+{% endif %}
+
+<form method="get" action="/customer/listings" class="card card-tight">
+  <div class="two-col-form">
+    <div class="field">
+      <label for="filter-status">Статус</label>
+      <select id="filter-status" name="status">
+        <option value="">Все статусы</option>
+        {% for s in status_choices %}
+          <option value="{{ s }}" {% if s == status_filter %}selected{% endif %}>{{ LISTING_STATUS_LABELS.get(s, s) }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="filter-q">Поиск</label>
+      <input id="filter-q" name="q" type="text" value="{{ q_filter }}" placeholder="Название, VIN, госномер, PL-…">
+      <div class="hint">Регистр, пробелы и дефисы не важны.</div>
+    </div>
+  </div>
+  <button class="btn btn-primary" type="submit">Применить</button>
+  {% if status_filter or q_filter %}
+    <a class="btn btn-ghost" href="/customer/listings">Сбросить</a>
+  {% endif %}
+  <span class="small muted">Найдено объявлений: {{ total }}</span>
+</form>
+
+{% if items %}
+  <div class="card card-tight">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Объявление</th>
+            <th>Статус</th>
+            <th>Создано</th>
+            <th>Отправлено</th>
+            <th>Находок</th>
+            <th>Действия</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            {% set l = item.listing %}
+            <tr>
+              <td>
+                <span class="mono">{{ l.public_id }}</span><br>
+                <a href="/customer/listings/{{ l.public_id }}"><b>{{ l.title }}</b></a>
+                {% if l.closure_requested_at %}<div class="small muted">Запрошено закрытие</div>{% endif %}
+              </td>
+              <td><span class="badge badge-{{ l.status }}">{{ LISTING_STATUS_LABELS.get(l.status, l.status) }}</span></td>
+              <td class="nowrap">{{ l.created_at|fmt_date }}</td>
+              <td class="nowrap">{{ l.submitted_at|fmt_date }}</td>
+              <td>{{ item.findings_count }}</td>
+              <td>
+                <a class="btn btn-sm" href="/customer/listings/{{ l.public_id }}">Открыть</a>
+                {% if can_manage and l.status in ['draft', 'returned'] %}
+                  <a class="btn btn-sm btn-ghost" href="/customer/listings/{{ l.public_id }}#edit">Редактировать</a>
+                {% endif %}
+                {% if item.results_count %}
+                  <a class="btn btn-sm" href="/customer/listings/{{ l.public_id }}/results">Результаты ({{ item.results_count }})</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% if pages > 1 %}
+    {% set qs = filter_query ~ '&' if filter_query else '' %}
+    <nav class="pagination row mt-2" aria-label="Страницы объявлений">
+      {% if has_prev %}
+        <a class="btn btn-sm" href="/customer/listings?{{ qs }}page={{ prev_page }}">← Назад</a>
+      {% endif %}
+      <span class="small muted">Страница {{ page }} из {{ pages }}</span>
+      {% for n in range(1, pages + 1) %}
+        {% if n == page %}
+          <span class="badge badge-role">{{ n }}</span>
+        {% else %}
+          <a class="btn btn-sm btn-ghost" href="/customer/listings?{{ qs }}page={{ n }}">{{ n }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if has_next %}
+        <a class="btn btn-sm" href="/customer/listings?{{ qs }}page={{ next_page }}">Вперёд →</a>
+      {% endif %}
+    </nav>
+  {% endif %}
+{% elif status_filter or q_filter %}
+  <div class="empty">
+    По выбранным фильтрам объявлений не найдено. <a href="/customer/listings">Сбросить фильтры</a>
+  </div>
+{% else %}
+  <div class="empty">
+    Объявлений пока нет.
+    {% if can_manage %}<a href="/customer/listings/new">Разместить первое объявление</a>{% endif %}
+  </div>
+{% endif %}
+{% endblock %}

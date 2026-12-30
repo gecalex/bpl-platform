@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Заявка {{ view.public_id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Заявка <span class="mono">{{ view.public_id }}</span></h1>
+    <div class="meta">
+      <span class="badge badge-{{ view.status }}">{{ view.status_label }}</span>
+      {% if view.amount_hidden %}
+        <span>Сумма скрыта</span>
+      {% elif view.amount_rub is not none %}
+        <span>Сумма: <b>{{ view.amount_rub }} ₽</b></span>
+      {% else %}
+        <span>Сумма не указана</span>
+      {% endif %}
+    </div>
+  </div>
+  <div>
+    <a class="btn" href="/rewards">К заявкам</a>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h2>Заявка</h2>
+    <div class="kv">
+      <div><span class="muted">Номер</span><span class="mono">{{ view.public_id }}</span></div>
+      <div><span class="muted">Статус</span><span>{{ view.status_label }}</span></div>
+      <div>
+        <span class="muted">Сумма</span>
+        <span>
+          {% if view.amount_hidden %}
+            Сумма скрыта
+          {% elif view.amount_rub is not none %}
+            {{ view.amount_rub }} ₽
+          {% else %}
+            —
+          {% endif %}
+        </span>
+      </div>
+      <div><span class="muted">Создана</span><span>{{ view.created_at|fmt_both }}</span></div>
+      <div><span class="muted">Условия подтверждены</span><span>{{ view.conditions_confirmed_at|fmt_both }}</span></div>
+      <div><span class="muted">Выплачено</span><span>{{ view.paid_at|fmt_both }}</span></div>
+      {% if view.agent_public_id %}
+        <div><span class="muted">Агент</span><span class="mono">{{ view.agent_public_id }}</span></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Находка и объявление</h2>
+    <div class="kv">
+      <div>
+        <span class="muted">Находка</span>
+        <span>
+          {% if view.finding_url %}
+            <a class="mono" href="{{ view.finding_url }}">{{ view.finding_public_id }}</a>
+          {% else %}
+            <span class="mono">{{ view.finding_public_id }}</span>
+          {% endif %}
+        </span>
+      </div>
+      <div>
+        <span class="muted">Объявление</span>
+        <span>
+          {% if view.listing_url %}
+            <a class="mono" href="{{ view.listing_url }}">{{ view.listing_public_id }}</a>
+          {% else %}
+            <span class="mono">{{ view.listing_public_id }}</span>
+          {% endif %}
+        </span>
+      </div>
+      <div><span class="muted">Заголовок</span><span>{{ view.listing_title or '—' }}</span></div>
+      <div><span class="muted">Условия вознаграждения</span><span>{{ view.reward_terms or '—' }}</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>История решений</h2>
+  {% if decisions %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Когда</th><th>Решение</th><th>Сумма</th><th>Администратор</th><th>Причина</th><th>Документ</th></tr>
+      </thead>
+      <tbody>
+        {% for d in decisions %}
+        <tr>
+          <td class="nowrap">{{ d.at|fmt_both }}</td>
+          <td><span class="badge badge-{{ d.decision }}">{{ d.decision_label }}</span></td>
+          <td class="nowrap">
+            {% if d.amount_hidden %}
+              Сумма скрыта
+            {% elif d.amount is not none %}
+              {{ d.amount }} ₽
+            {% else %}
+              —
+            {% endif %}
+          </td>
+          <td class="mono">{{ d.author }}</td>
+          <td>{{ d.reason or '—' }}</td>
+          <td>{{ d.document or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">Решений по заявке пока нет.</div>
+  {% endif %}
+</div>
+{% endblock %}

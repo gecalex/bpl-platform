@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>{% block title %}БПЛ{% endblock %} — База предметов лизинга</title>
+  <link rel="stylesheet" href="/static/app.css?v={{ static_version }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<a class="skip-link" href="#main">К содержимому</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/"><span class="brand-mark">БПЛ</span><span class="brand-sub">База предметов лизинга</span></a>
+    <nav class="mainnav" aria-label="Основная навигация">
+      <a href="/catalog">Каталог</a>
+      <a href="/map">Карта</a>
+      {% if user and user.role == 'agent' %}
+        <a href="/agent/findings">Мои находки</a>
+        <a href="/agent/findings/new">Сообщить о находке</a>
+        <a href="/agent/tickets">Обращения</a>
+        <a href="/rewards">Вознаграждения</a>
+        <a href="/agent/subscriptions">Подписка</a>
+      {% elif user and user.role == 'customer' %}
+        <a href="/customer/listings">Мои объявления</a>
+        <a href="/customer/listings/new">Разместить объявление</a>
+        <a href="/customer/tickets">Обращения</a>
+        <a href="/rewards">Вознаграждения</a>
+        <a href="/customer/staff">Сотрудники</a>
+      {% elif user and user.role in ('admin', 'superadmin') %}
+        <a href="/admin">Админка</a>
+        <a href="/admin/moderation/listings">Модерация</a>
+        <a href="/admin/cases">Дела</a>
+        <a href="/admin/rewards">Вознаграждения</a>
+        <a href="/admin/audit">Аудит</a>
+        <a href="/admin/settings">Настройки</a>
+      {% else %}
+        <a href="/help">Помощь</a>
+        <a href="/docs/rules">Правила</a>
+      {% endif %}
+      {% if user and user.role == 'agent' %}<a href="/agent/profile">Профиль</a>{% endif %}
+      {% if user and user.role == 'customer' %}<a href="/customer/profile">Профиль</a>{% endif %}
+      {% if user and user.role in ('admin', 'superadmin') %}<a href="/admin/access">Доступы</a>{% endif %}
+    </nav>
+    <div class="userbox">
+      {% if user %}
+        {% if user.role == 'customer' %}
+          {% set org_choices = user.org_choices if user.org_choices is defined else [] %}
+          {% if org_choices|length > 1 %}
+            <form method="post" action="/customer/org/switch" class="inline org-switch">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <select name="org" aria-label="Активная организация">
+                {% for o in org_choices %}
+                  <option value="{{ o.org_public_id }}" {% if o.active %}selected{% endif %}>{{ o.org_name }} — {{ {'owner': 'Владелец', 'manager': 'Менеджер', 'observer': 'Наблюдатель'}.get(o.role, o.role) }}</option>
+                {% endfor %}
+              </select>
+              <button class="btn btn-ghost btn-sm" type="submit">Сменить</button>
+            </form>
+          {% endif %}
+        {% endif %}
+        <span class="who"><span class="badge badge-role">{{ user.public_id }}</span> {{ user.name }}</span>
+        <form method="post" action="/logout" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-ghost btn-sm" type="submit">Выйти</button>
+        </form>
+      {% else %}
+        <a class="btn btn-ghost btn-sm" href="/login">Войти</a>
+        <a class="btn btn-primary btn-sm" href="/register">Регистрация</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+{% if flash %}
+  <div class="flash-wrap" aria-live="polite">
+    {% for f in flash %}
+      <div class="flash flash-{{ f.level }}" role="alert">{{ f.text }}</div>
+    {% endfor %}
+  </div>
+{% endif %}
+<main id="main" class="page {% block main_class %}{% endblock %}">
+  {% block content %}{% endblock %}
+</main>
+<footer class="footer">
+  <div class="footer-inner">
+    <div>© 2026 БПЛ — демонстрационная платформа розыска лизинговой техники. Учебный прототип по ТЗ, не промышленная эксплуатация.</div>
+    <div class="footer-links">
+      <a href="/help">Помощь</a> · <a href="/docs/rules">Правила</a> · <a href="/docs/privacy">Политика ПДн</a> · <a href="/docs/reward_terms">Условия вознаграждений</a>
+    </div>
+  </div>
+</footer>
+<script src="/static/app.js?v={{ static_version }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
